@@ -79,3 +79,11 @@ int shimGetFormat(XiaomiGrallocProperties& properties, std::uint32_t& format) {
     }
     return result;
 }
+
+// Compatibility alias for devices (e.g. ingres) whose camera.qcom.so redirects GetFormat -> GetXiaomi.
+extern "C" int shimGetXiaomi(XiaomiGrallocProperties&, std::uint32_t&)
+        __asm__("_ZN4CamX16ImageFormatUtils9GetXiaomiERNS_17GrallocPropertiesERNS_6FormatE");
+
+int shimGetXiaomi(XiaomiGrallocProperties& properties, std::uint32_t& format) {
+    return shimGetFormat(properties, format);
+}
