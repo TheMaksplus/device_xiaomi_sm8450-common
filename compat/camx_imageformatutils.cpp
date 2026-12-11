@@ -5,7 +5,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#define LOG_TAG "camx_imageformatutils_shim"
 #include <dlfcn.h>
+#include <log/log.h>
 
 // Xiaomi's camera HAL references this four-byte, zero-initialized legacy variable.
 std::uint32_t jpeg_mult_override __asm__("_ZN4CamX16ImageFormatUtils18s_jpegMultOverrideE") = 0;
@@ -86,4 +88,23 @@ extern "C" int shimGetXiaomi(XiaomiGrallocProperties&, std::uint32_t&)
 
 int shimGetXiaomi(XiaomiGrallocProperties& properties, std::uint32_t& format) {
     return shimGetFormat(properties, format);
+}
+
+// Enable unsigned PD on CDSP (domain 3) before camera.qcom.so opens a signed
+// FastRPC session. Otherwise ArcSoft SuperNight (libQnnHtpAltPrepV69Stub.so),
+// SNPE/ELLC, and anchor plugins fail set_unsigned_pd_attribute with Error 0x5
+// ("Signed session already open on domain 3") when running inside the same
+// camera provider process via vendor.xiaomi.hardware.campostproc@1.0.
+extern "C" int remote_session_control(std::uint32_t req, void* data, std::uint32_t datalen);
+
+__attribute__((constructor))
+static void enableCdspUnsignedPdEarly() {
+    constexpr std::uint32_t kDsprpcControlUnsignedModule = 2;
+    struct RemoteRpcControlUnsignedModule {
+        std::int32_t domain;
+        std::int32_t enable;
+    };
+    RemoteRpcControlUnsignedModule req{3, 1};  // domain=CDSP(3), enable=1
+    const int err = remote_session_control(kDsprpcControlUnsignedModule, &req, sizeof(req));
+    ALOGI("Early CDSP unsigned PD request returned 0x%x", err);
 }

@@ -8,7 +8,9 @@ cc_library_shared {
     srcs: ["camx_imageformatutils.cpp"],
     shared_libs: [
         "//vendor/xiaomi/sm8450-common:libcamximageformatutils",
+        "//vendor/xiaomi/sm8450-common:libcdsprpc",
         "libdl",
+        "liblog",
     ],
     cflags: ["-Wall", "-Wextra", "-Werror"],
 }
