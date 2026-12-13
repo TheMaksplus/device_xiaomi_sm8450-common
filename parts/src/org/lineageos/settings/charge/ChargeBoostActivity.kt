@@ -30,11 +30,13 @@ class ChargeBoostActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val supported = ChargeBoostUtils.isSupported()
+        val bypassSupported = ChargeBoostUtils.isBypassSupported()
 
         setContent {
             val context = LocalContext.current
             var boost by remember { mutableStateOf(ChargeBoostUtils.isEnabled(context)) }
             var forceAuth by remember { mutableStateOf(ChargeBoostUtils.isForceAuthEnabled(context)) }
+            var bypass by remember { mutableStateOf(ChargeBoostUtils.isBypassEnabled()) }
 
             ExpressiveTheme {
                 ExpressiveScaffold(
@@ -69,6 +71,23 @@ class ChargeBoostActivity : ComponentActivity() {
                                         forceAuth = it
                                     },
                                 )
+                            }
+                        }
+                        if (bypassSupported) {
+                            ExpressiveGroup(title = "") {
+                                item {
+                                    ExpressiveSwitchRow(
+                                        titleText = stringResource(R.string.bypass_charge_title),
+                                        summaryText = stringResource(R.string.bypass_charge_summary),
+                                        isChecked = bypass,
+                                        isEnabled = true,
+                                        onChange = {
+                                            if (ChargeBoostUtils.setBypassEnabled(it)) {
+                                                bypass = it
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                         ExpressiveFooter(stringResource(R.string.charge_boost_footer))

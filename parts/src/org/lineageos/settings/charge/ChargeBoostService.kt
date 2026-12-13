@@ -28,7 +28,10 @@ class ChargeBoostService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_POWER_CONNECTED -> scheduleApply()
-                Intent.ACTION_POWER_DISCONNECTED -> handler.removeCallbacks(applyAll)
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    handler.removeCallbacks(applyAll)
+                    ChargeBoostUtils.resetManualBypassIfActive()
+                }
                 Intent.ACTION_BATTERY_CHANGED -> checkTemperature(intent)
             }
         }

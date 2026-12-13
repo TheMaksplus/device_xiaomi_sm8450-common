@@ -75,4 +75,8 @@
         Значение по умолчанию: <xliff:g id="v">%s</xliff:g>\nДолгое нажатие — установить
     </string>
     <string name="custom_seekbar_default_value_is_set">Значение по умолчанию установлено</string>
+    <string name="bypass_charge_title">Обходная зарядка</string>
+    <string name="bypass_charge_summary">Прямое питание смартфона от USB без заряда батареи. Автоматически выключается при отключении кабеля.</string>
+    <string name="bypass_charge_on">Вкл.</string>
+    <string name="bypass_charge_off">Выкл.</string>
 </resources>

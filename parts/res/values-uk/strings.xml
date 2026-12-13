@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bypass_charge_title">Обхідна зарядка</string>
+    <string name="bypass_charge_summary">Пряме живлення смартфона від USB без заряджання батареї. Автоматично вимикається після від’єднання кабелю.</string>
+    <string name="bypass_charge_on">Увімк.</string>
+    <string name="bypass_charge_off">Вимк.</string>
+</resources>

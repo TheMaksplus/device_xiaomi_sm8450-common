@@ -104,4 +104,8 @@
     <string name="charge_boost_force_auth_title">Force charger authentication</string>
     <string name="charge_boost_force_auth_summary">Experimental. Marks the charger as verified when a genuine Xiaomi charger never reaches its fast mode. Leave off unless charging stays slow.</string>
     <string name="charge_boost_footer">The phone can get warmer while charging, so the boost pauses above 42°C and resumes below 40°C. The charger must support Xiaomi fast charging, and speed is capped at the phone\'s hardware limit.</string>
+    <string name="bypass_charge_title">Bypass charging</string>
+    <string name="bypass_charge_summary">Power the phone directly from USB without charging the battery. Automatically turns off when unplugged.</string>
+    <string name="bypass_charge_on">On</string>
+    <string name="bypass_charge_off">Off</string>
 </resources>

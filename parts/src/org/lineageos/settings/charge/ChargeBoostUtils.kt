@@ -28,6 +28,7 @@ object ChargeBoostUtils {
     private const val NODE_FASTCHG_MODE = "/sys/class/qcom-battery/fastchg_mode"
     private const val NODE_PD_VERIFED = "/sys/class/qcom-battery/pd_verifed"
     private const val NODE_CHARGER_TEMP = "/sys/class/thermal/thermal_message/charger_temp"
+    private const val NODE_CHARGING_ENABLED = "/sys/class/qcom-battery/charging_enabled"
 
     // HyperOS tells the thermal driver about boost with charger_temp 8, and 0 without it.
     private const val CHARGER_TEMP_BOOST = "8"
@@ -40,8 +41,35 @@ object ChargeBoostUtils {
     @Volatile
     var hot = false
 
+    /** True while bypass charging was manually toggled ON (auto-resets on unplug). */
+    @Volatile
+    var manualBypass = false
+
     fun isSupported(): Boolean =
         FileUtils.fileExists(NODE_SPORT_MODE) || FileUtils.fileExists(NODE_CHARGER_TEMP)
+
+    fun isBypassSupported(): Boolean =
+        FileUtils.fileExists(NODE_CHARGING_ENABLED)
+
+    fun isBypassEnabled(): Boolean =
+        FileUtils.fileExists(NODE_CHARGING_ENABLED) &&
+            FileUtils.readOneLine(NODE_CHARGING_ENABLED)?.trim() == "0"
+
+    fun setBypassEnabled(enabled: Boolean): Boolean {
+        if (!FileUtils.fileExists(NODE_CHARGING_ENABLED)) return false
+        val ok = FileUtils.writeLine(NODE_CHARGING_ENABLED, if (enabled) "0" else "1")
+        if (ok) {
+            manualBypass = enabled
+        }
+        Log.i(TAG, "Bypass charging ${if (enabled) "enabled" else "disabled"}: ok=$ok")
+        return ok
+    }
+
+    fun resetManualBypassIfActive() {
+        if (manualBypass) {
+            setBypassEnabled(false)
+        }
+    }
 
     fun isEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_BOOST, true)
@@ -101,7 +129,7 @@ object ChargeBoostUtils {
     }
 
     fun startService(context: Context) {
-        if (isSupported()) {
+        if (isSupported() || isBypassSupported()) {
             context.startService(Intent(context, ChargeBoostService::class.java))
         }
     }
