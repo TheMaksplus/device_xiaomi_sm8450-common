@@ -47,6 +47,8 @@ public class KeyHandler implements DeviceKeyHandler {
 
     private static final String ACTION_TRIGGER_SLIDER_OPEN =
             "org.lineageos.settings.ACTION_TRIGGER_SLIDER_OPEN";
+    private static final String ACTION_MAPPER_CAPTURE_KEY =
+            "io.chaldeaprjkt.gamespace.ACTION_MAPPER_CAPTURE_KEY";
     private static final String ACTION_TOGGLE_BYPASS_CHARGE =
             "org.lineageos.settings.ACTION_TOGGLE_BYPASS_CHARGE";
     private static final String PARTS_PACKAGE = "org.lineageos.settings";
@@ -254,9 +256,22 @@ public class KeyHandler implements DeviceKeyHandler {
 
         // Trigger buttons (F1 = Left, F2 = Right)
         if (mGameSpaceActive || isGameActive()) {
-            // While user is binding keys in GameSpace TapPointOverlay, let overlay receive F1/F2
+            // While user is binding keys in GameSpace TapPointOverlay, send explicit capture broadcast
             if (mMapperEditing) {
-                return event;
+                if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    vibrate(false);
+                    mHandler.post(() -> {
+                        try {
+                            Intent cap = new Intent(ACTION_MAPPER_CAPTURE_KEY);
+                            cap.setPackage(GAMESPACE_PACKAGE);
+                            cap.putExtra("keyCode", keyCode);
+                            mContext.sendBroadcastAsUser(cap, UserHandle.CURRENT);
+                        } catch (Exception e) {
+                            Log.w(TAG, "capture broadcast failed: " + e.getMessage());
+                        }
+                    });
+                }
+                return null;
             }
             // Direct low-latency multi-touch injection for mapped keys
             float[] pct = mActiveMappings.get(keyCode);
@@ -435,7 +450,7 @@ public class KeyHandler implements DeviceKeyHandler {
                 mGestureDownTime, eventTime, action, count,
                 props, coords,
                 0, 0, 1.0f, 1.0f,
-                -1, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+                -1, 0, InputDevice.SOURCE_TOUCHSCREEN, Display.DEFAULT_DISPLAY, 0);
         try {
             mInputManager.injectInputEvent(ev, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
         } finally {
@@ -592,17 +607,27 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void launchCamera() {
-        boolean locked = mKeyguardManager != null && mKeyguardManager.isKeyguardLocked();
-        if (locked) {
-            wakeScreenIfNeeded();
-            if (invokeStatusBarGesture("onCameraLaunchGestureDetected", true)) {
-                return;
-            }
-        }
+        boolean wasInteractive = mPowerManager != null && mPowerManager.isInteractive();
+        boolean locked = (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked())
+                || !wasInteractive;
         wakeScreenIfNeeded();
-        Intent intent = new Intent(locked
-                ? MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
-                : MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+        if (locked) {
+            Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE);
+            intent.setClassName("com.android.camera", "com.android.camera.Camera");
+            if (mContext.getPackageManager().resolveActivityAsUser(
+                    intent, 0, UserHandle.USER_CURRENT) == null) {
+                intent.setComponent(null);
+            }
+            intent.putExtra("StartActivityWhenLocked", true);
+            intent.putExtra("android.intent.extra.CAMERA_LAUNCH_SOURCE", 1);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+            mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+            return;
+        }
+        Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         mContext.startActivityAsUser(intent, UserHandle.CURRENT);
     }
