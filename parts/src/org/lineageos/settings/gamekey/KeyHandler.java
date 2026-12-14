@@ -35,6 +35,11 @@ import android.view.DisplayInfo;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 import com.android.internal.os.DeviceKeyHandler;
 
@@ -59,6 +64,7 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final String SETTING_GS_EDITING = "gamespace_mapper_editing";
     private static final String SETTING_GS_MAPPINGS = "gamespace_active_mappings";
 
+    private static final String VTOUCH_PATH = "/sys/devices/virtual/touch/touch_dev/vtouch";
     private static final long LONG_PRESS_DELAY_MS = 420L;
 
     private static final class ActiveTouch {
@@ -85,7 +91,9 @@ public class KeyHandler implements DeviceKeyHandler {
     private final InputManager mInputManager;
 
     private String mRearCameraId;
+    private int mMaxTorchLevel = 1;
     private volatile boolean mTorchEnabled = false;
+    private final boolean[] mVtouchDown = new boolean[]{false, false};
 
     private volatile boolean mGameSpaceActive = false;
     private volatile boolean mMapperEditing = false;
@@ -142,6 +150,10 @@ public class KeyHandler implements DeviceKeyHandler {
                 if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK
                         && Boolean.TRUE.equals(hasFlash)) {
                     mRearCameraId = id;
+                    Integer maxLvl = c.get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL);
+                    if (maxLvl != null && maxLvl > 1) {
+                        mMaxTorchLevel = maxLvl;
+                    }
                     break;
                 }
             }
@@ -349,7 +361,64 @@ public class KeyHandler implements DeviceKeyHandler {
         return null;
     }
 
+    private boolean writeVtouch(int slot, boolean down, float xPct, float yPct) {
+        File node = new File(VTOUCH_PATH);
+        if (!node.exists()) return false;
+        int xPm = 0;
+        int yPm = 0;
+        if (down) {
+            int rot = Surface.ROTATION_0;
+            if (mDisplayManager != null) {
+                Display d = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+                if (d != null) {
+                    DisplayInfo di = new DisplayInfo();
+                    if (d.getDisplayInfo(di)) rot = di.rotation;
+                }
+            }
+            float px, py;
+            switch (rot) {
+                case Surface.ROTATION_90:
+                    px = 1.0f - yPct;
+                    py = xPct;
+                    break;
+                case Surface.ROTATION_180:
+                    px = 1.0f - xPct;
+                    py = 1.0f - yPct;
+                    break;
+                case Surface.ROTATION_270:
+                    px = yPct;
+                    py = 1.0f - xPct;
+                    break;
+                default:
+                    px = xPct;
+                    py = yPct;
+                    break;
+            }
+            xPm = Math.max(0, Math.min(10000, Math.round(px * 10000f)));
+            yPm = Math.max(0, Math.min(10000, Math.round(py * 10000f)));
+        }
+        String payload = slot + " " + (down ? 1 : 0) + " " + xPm + " " + yPm;
+        try (FileOutputStream fos = new FileOutputStream(node)) {
+            fos.write(payload.getBytes(StandardCharsets.US_ASCII));
+            mVtouchDown[slot] = down;
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "writeVtouch failed: " + e.getMessage());
+            return false;
+        }
+    }
+
     private void handleMappedTouch(int keyCode, int keyAction, int repeatCount, float xPct, float yPct) {
+        int vslot = (keyCode == KeyEvent.KEYCODE_F1) ? 0
+                : (keyCode == KeyEvent.KEYCODE_F2) ? 1 : -1;
+        if (vslot >= 0) {
+            if (keyAction == KeyEvent.ACTION_DOWN) {
+                if (repeatCount != 0 || mVtouchDown[vslot]) return;
+                if (writeVtouch(vslot, true, xPct, yPct)) return;
+            } else if (keyAction == KeyEvent.ACTION_UP) {
+                if (mVtouchDown[vslot] && writeVtouch(vslot, false, 0f, 0f)) return;
+            }
+        }
         if (mInputManager == null) return;
         if (keyAction == KeyEvent.ACTION_DOWN) {
             if (repeatCount != 0 || mActiveTouches.containsKey(keyCode)) return;
@@ -420,6 +489,11 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void releaseAllMappedTouches() {
+        for (int slot = 0; slot < 2; slot++) {
+            if (mVtouchDown[slot]) {
+                writeVtouch(slot, false, 0f, 0f);
+            }
+        }
         long now = SystemClock.uptimeMillis();
         while (!mActiveTouches.isEmpty()) {
             Integer lastKey = null;
@@ -580,7 +654,15 @@ public class KeyHandler implements DeviceKeyHandler {
     private void toggleTorch() {
         if (mCameraManager == null || mRearCameraId == null) return;
         try {
-            mCameraManager.setTorchMode(mRearCameraId, !mTorchEnabled);
+            if (!mTorchEnabled) {
+                if (mMaxTorchLevel > 1) {
+                    mCameraManager.turnOnTorchWithStrengthLevel(mRearCameraId, mMaxTorchLevel);
+                } else {
+                    mCameraManager.setTorchMode(mRearCameraId, true);
+                }
+            } else {
+                mCameraManager.setTorchMode(mRearCameraId, false);
+            }
         } catch (Exception e) {
             Log.w(TAG, "toggleTorch failed: " + e.getMessage());
         }

@@ -541,3 +541,6 @@ subsystem mem_buf_vm
 /sys/class/leds/aw22xxx_led   task0        0660    system    system
 /sys/class/leds/aw22xxx_led   task1        0660    system    system
 /sys/class/leds/aw22xxx_led   frq          0660    system    system
+
+# Virtual trigger touch slots on fts_ts
+/sys/devices/virtual/touch/touch_dev   vtouch   0660   system   system

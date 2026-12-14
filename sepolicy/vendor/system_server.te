@@ -1,2 +1,5 @@
 # Allow system_server to write uid allowlist policy on securityfs (Android 17)
 allow system_server securityfs:file write;
+
+# Allow system_server (DeviceKeyHandler) to inject trigger touches into fts_ts slots
+allow system_server vendor_sysfs_touch:file rw_file_perms;
