@@ -529,3 +529,15 @@ subsystem mem_buf_vm
 /sys/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-02/c42d000.qcom,spmi:qcom,pm8350c@2:qcom,flash_led@ee00/leds/led:switch_2 brightness 0660 cameraserver camera
 /sys/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-02/c42d000.qcom,spmi:qcom,pm8350c@2:qcom,flash_led@ee00/leds/led:torch_3 brightness 0660 cameraserver camera
 /sys/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-02/c42d000.qcom,spmi:qcom,pm8350c@2:qcom,flash_led@ee00/leds/led:switch_0 brightness 0660 cameraserver camera
+
+# AW22xxx RGB LED (ingres)
+/sys/class/leds/aw22xxx_led   brightness   0660    system    system
+/sys/class/leds/aw22xxx_led   hwen         0660    system    system
+/sys/class/leds/aw22xxx_led   fw           0660    system    system
+/sys/class/leds/aw22xxx_led   cfg          0660    system    system
+/sys/class/leds/aw22xxx_led   effect       0660    system    system
+/sys/class/leds/aw22xxx_led   imax         0660    system    system
+/sys/class/leds/aw22xxx_led   rgb          0660    system    system
+/sys/class/leds/aw22xxx_led   task0        0660    system    system
+/sys/class/leds/aw22xxx_led   task1        0660    system    system
+/sys/class/leds/aw22xxx_led   frq          0660    system    system

@@ -56,6 +56,7 @@ ipanetm.ko
 leds-qpnp-vibrator-ldo.ko
 leds-qti-flash.ko
 leds-qti-tri-led.ko
+leds-aw22xxx.ko
 llcc_perfmon.ko
 lontium-lt9611uxc.ko
 lpass_cdc_dlkm.ko
@@ -104,6 +105,7 @@ pinctrl-spmi-gpio.ko
 pinctrl-spmi-mpp.ko
 pinctrl_lpi_dlkm.ko
 pm8941-pwrkey.ko
+xm_gamekey.ko
 aw8697-haptic.ko
 pmic-pon-log.ko
 policy_engine.ko
