@@ -13,10 +13,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -27,9 +30,17 @@ import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Display;
+import android.view.DisplayInfo;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 import com.android.internal.os.DeviceKeyHandler;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class KeyHandler implements DeviceKeyHandler {
     private static final String TAG = "IngresGameKeyHandler";
@@ -42,7 +53,23 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final String GAMESPACE_PACKAGE = "io.chaldeaprjkt.gamespace";
     private static final String WALLET_PACKAGE = "com.google.android.apps.walletnfcrel";
 
+    private static final String SETTING_GS_ACTIVE = "gamespace_active_session";
+    private static final String SETTING_GS_EDITING = "gamespace_mapper_editing";
+    private static final String SETTING_GS_MAPPINGS = "gamespace_active_mappings";
+
     private static final long LONG_PRESS_DELAY_MS = 420L;
+
+    private static final class ActiveTouch {
+        final int pointerId;
+        final float x;
+        final float y;
+
+        ActiveTouch(int pointerId, float x, float y) {
+            this.pointerId = pointerId;
+            this.x = x;
+            this.y = y;
+        }
+    }
 
     private final Context mContext;
     private final Handler mHandler;
@@ -52,9 +79,18 @@ public class KeyHandler implements DeviceKeyHandler {
     private final CameraManager mCameraManager;
     private final KeyguardManager mKeyguardManager;
     private final Vibrator mVibrator;
+    private final DisplayManager mDisplayManager;
+    private final InputManager mInputManager;
 
     private String mRearCameraId;
     private volatile boolean mTorchEnabled = false;
+
+    private volatile boolean mGameSpaceActive = false;
+    private volatile boolean mMapperEditing = false;
+    private volatile Map<Integer, float[]> mActiveMappings = new HashMap<>();
+
+    private final LinkedHashMap<Integer, ActiveTouch> mActiveTouches = new LinkedHashMap<>();
+    private long mGestureDownTime = 0L;
 
     private boolean mLeftLongFired = false;
     private boolean mRightLongFired = false;
@@ -86,8 +122,11 @@ public class KeyHandler implements DeviceKeyHandler {
         mCameraManager = context.getSystemService(CameraManager.class);
         mKeyguardManager = context.getSystemService(KeyguardManager.class);
         mVibrator = context.getSystemService(Vibrator.class);
+        mDisplayManager = context.getSystemService(DisplayManager.class);
+        mInputManager = context.getSystemService(InputManager.class);
 
         initCamera();
+        initGameSpaceObserver();
         Log.i(TAG, "Ingres GameKey DeviceKeyHandler initialized");
     }
 
@@ -114,6 +153,65 @@ public class KeyHandler implements DeviceKeyHandler {
             }, mHandler);
         } catch (Exception e) {
             Log.w(TAG, "Failed to init CameraManager: " + e.getMessage());
+        }
+    }
+
+    private void initGameSpaceObserver() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            ContentObserver obs = new ContentObserver(mHandler) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    refreshGameSpaceState();
+                }
+            };
+            cr.registerContentObserver(Settings.System.getUriFor(SETTING_GS_ACTIVE),
+                    false, obs, UserHandle.USER_ALL);
+            cr.registerContentObserver(Settings.System.getUriFor(SETTING_GS_EDITING),
+                    false, obs, UserHandle.USER_ALL);
+            cr.registerContentObserver(Settings.System.getUriFor(SETTING_GS_MAPPINGS),
+                    false, obs, UserHandle.USER_ALL);
+            refreshGameSpaceState();
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to register GameSpace observer: " + e.getMessage());
+        }
+    }
+
+    private void refreshGameSpaceState() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            boolean active = Settings.System.getIntForUser(
+                    cr, SETTING_GS_ACTIVE, 0, UserHandle.USER_CURRENT) == 1;
+            boolean editing = Settings.System.getIntForUser(
+                    cr, SETTING_GS_EDITING, 0, UserHandle.USER_CURRENT) == 1;
+            String raw = Settings.System.getStringForUser(
+                    cr, SETTING_GS_MAPPINGS, UserHandle.USER_CURRENT);
+
+            Map<Integer, float[]> parsed = new HashMap<>();
+            if (raw != null && !raw.isEmpty()) {
+                for (String entry : raw.split(";")) {
+                    String[] parts = entry.split(":");
+                    if (parts.length == 3) {
+                        try {
+                            int kc = Integer.parseInt(parts[0].trim());
+                            float xPct = Float.parseFloat(parts[1].trim());
+                            float yPct = Float.parseFloat(parts[2].trim());
+                            parsed.put(kc, new float[]{xPct, yPct});
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+
+            mGameSpaceActive = active;
+            mMapperEditing = editing;
+            mActiveMappings = parsed;
+
+            if (!active || editing || parsed.isEmpty()) {
+                mHandler.post(this::releaseAllMappedTouches);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "refreshGameSpaceState failed: " + e.getMessage());
         }
     }
 
@@ -151,16 +249,28 @@ public class KeyHandler implements DeviceKeyHandler {
                     }
                 }
             }
-            return null; // Never leak F3-F6 into apps
+            return null;
         }
 
         // Trigger buttons (F1 = Left, F2 = Right)
-        if (!masterEnabled) {
+        if (mGameSpaceActive || isGameActive()) {
+            // While user is binding keys in GameSpace TapPointOverlay, let overlay receive F1/F2
+            if (mMapperEditing) {
+                return event;
+            }
+            // Direct low-latency multi-touch injection for mapped keys
+            float[] pct = mActiveMappings.get(keyCode);
+            if (pct != null) {
+                final float xPct = pct[0];
+                final float yPct = pct[1];
+                final int repeatCount = event.getRepeatCount();
+                mHandler.post(() -> handleMappedTouch(keyCode, action, repeatCount, xPct, yPct));
+                return null;
+            }
             return event;
         }
 
-        // Pass straight through to GameSpace KeyInputMonitor when a game is active
-        if (isGameActive()) {
+        if (!masterEnabled) {
             return event;
         }
 
@@ -168,7 +278,7 @@ public class KeyHandler implements DeviceKeyHandler {
         final boolean allowOff = Settings.System.getIntForUser(
                 cr, GameKeyPrefs.KEY_SCREEN_OFF, 0, UserHandle.USER_CURRENT) == 1;
         if (!interactive && !allowOff) {
-            return null; // Pocket-safe silent swallow
+            return null;
         }
 
         final boolean isLeft = (keyCode == KeyEvent.KEYCODE_F1);
@@ -224,6 +334,115 @@ public class KeyHandler implements DeviceKeyHandler {
         return null;
     }
 
+    private void handleMappedTouch(int keyCode, int keyAction, int repeatCount, float xPct, float yPct) {
+        if (mInputManager == null) return;
+        if (keyAction == KeyEvent.ACTION_DOWN) {
+            if (repeatCount != 0 || mActiveTouches.containsKey(keyCode)) return;
+            int[] size = getCurrentDisplaySize();
+            float x = xPct * size[0];
+            float y = yPct * size[1];
+            long now = SystemClock.uptimeMillis();
+            int pointerId = allocatePointerId();
+            if (mActiveTouches.isEmpty()) {
+                mGestureDownTime = now;
+                mActiveTouches.put(keyCode, new ActiveTouch(pointerId, x, y));
+                injectMultiTouch(MotionEvent.ACTION_DOWN, now);
+            } else {
+                mActiveTouches.put(keyCode, new ActiveTouch(pointerId, x, y));
+                int idx = mActiveTouches.size() - 1;
+                int motionAction = MotionEvent.ACTION_POINTER_DOWN
+                        | (idx << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+                injectMultiTouch(motionAction, now);
+            }
+        } else if (keyAction == KeyEvent.ACTION_UP) {
+            releaseMappedKey(keyCode, SystemClock.uptimeMillis());
+        }
+    }
+
+    private int[] getCurrentDisplaySize() {
+        if (mDisplayManager != null) {
+            Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            if (display != null) {
+                DisplayInfo info = new DisplayInfo();
+                if (display.getDisplayInfo(info) && info.logicalWidth > 0 && info.logicalHeight > 0) {
+                    return new int[]{info.logicalWidth, info.logicalHeight};
+                }
+            }
+        }
+        return new int[]{1080, 2400};
+    }
+
+    private int allocatePointerId() {
+        for (int id = 0; id < 10; id++) {
+            boolean used = false;
+            for (ActiveTouch t : mActiveTouches.values()) {
+                if (t.pointerId == id) {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) return id;
+        }
+        return mActiveTouches.size();
+    }
+
+    private void releaseMappedKey(int keyCode, long now) {
+        if (!mActiveTouches.containsKey(keyCode)) return;
+        int idx = 0;
+        for (Integer k : mActiveTouches.keySet()) {
+            if (k == keyCode) break;
+            idx++;
+        }
+        if (mActiveTouches.size() == 1) {
+            injectMultiTouch(MotionEvent.ACTION_UP, now);
+            mActiveTouches.remove(keyCode);
+        } else {
+            int motionAction = MotionEvent.ACTION_POINTER_UP
+                    | (idx << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+            injectMultiTouch(motionAction, now);
+            mActiveTouches.remove(keyCode);
+        }
+    }
+
+    private void releaseAllMappedTouches() {
+        long now = SystemClock.uptimeMillis();
+        while (!mActiveTouches.isEmpty()) {
+            Integer lastKey = null;
+            for (Integer k : mActiveTouches.keySet()) lastKey = k;
+            if (lastKey == null) break;
+            releaseMappedKey(lastKey, now);
+        }
+    }
+
+    private void injectMultiTouch(int action, long eventTime) {
+        int count = mActiveTouches.size();
+        if (count == 0 || mInputManager == null) return;
+        MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[count];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        int i = 0;
+        for (ActiveTouch t : mActiveTouches.values()) {
+            props[i] = new MotionEvent.PointerProperties();
+            props[i].id = t.pointerId;
+            props[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = t.x;
+            coords[i].y = t.y;
+            coords[i].pressure = 1.0f;
+            coords[i].size = 1.0f;
+            i++;
+        }
+        MotionEvent ev = MotionEvent.obtain(
+                mGestureDownTime, eventTime, action, count,
+                props, coords,
+                0, 0, 1.0f, 1.0f,
+                -1, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try {
+            mInputManager.injectInputEvent(ev, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
+        } finally {
+            ev.recycle();
+        }
+    }
+
     private String getSetting(String key, String defaultVal) {
         String val = Settings.System.getStringForUser(
                 mContext.getContentResolver(), key, UserHandle.USER_CURRENT);
@@ -231,11 +450,8 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private boolean isGameActive() {
+        if (mGameSpaceActive) return true;
         final ContentResolver cr = mContext.getContentResolver();
-        if (Settings.System.getIntForUser(cr, "gamespace_active_session", 0,
-                UserHandle.USER_CURRENT) == 1) {
-            return true;
-        }
         try {
             ActivityTaskManager.RootTaskInfo info =
                     ActivityTaskManager.getService().getFocusedRootTaskInfo();
@@ -296,11 +512,9 @@ public class KeyHandler implements DeviceKeyHandler {
                         toggleTorch();
                         break;
                     case GameKeyPrefs.ACTION_WALLET:
-                        wakeScreenIfNeeded();
-                        launchPackage(WALLET_PACKAGE);
+                        launchWallet();
                         break;
                     case GameKeyPrefs.ACTION_CAMERA:
-                        wakeScreenIfNeeded();
                         launchCamera();
                         break;
                     case GameKeyPrefs.ACTION_SCREENSHOT:
@@ -357,13 +571,52 @@ public class KeyHandler implements DeviceKeyHandler {
         }
     }
 
+    private boolean invokeStatusBarGesture(String methodName, boolean passIntSource) {
+        try {
+            Class<?> ls = Class.forName("com.android.server.LocalServices");
+            Class<?> sbmi = Class.forName("com.android.server.statusbar.StatusBarManagerInternal");
+            Object svc = ls.getMethod("getService", Class.class).invoke(null, sbmi);
+            if (svc != null) {
+                if (passIntSource) {
+                    // StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP = 1
+                    sbmi.getMethod(methodName, int.class).invoke(svc, 1);
+                } else {
+                    sbmi.getMethod(methodName).invoke(svc);
+                }
+                return true;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, methodName + " failed: " + e.getMessage());
+        }
+        return false;
+    }
+
     private void launchCamera() {
         boolean locked = mKeyguardManager != null && mKeyguardManager.isKeyguardLocked();
+        if (locked) {
+            wakeScreenIfNeeded();
+            if (invokeStatusBarGesture("onCameraLaunchGestureDetected", true)) {
+                return;
+            }
+        }
+        wakeScreenIfNeeded();
         Intent intent = new Intent(locked
                 ? MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
                 : MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+    }
+
+    private void launchWallet() {
+        boolean locked = mKeyguardManager != null && mKeyguardManager.isKeyguardLocked();
+        if (locked) {
+            wakeScreenIfNeeded();
+            if (invokeStatusBarGesture("onWalletLaunchGestureDetected", false)) {
+                return;
+            }
+        }
+        wakeScreenIfNeeded();
+        launchPackage(WALLET_PACKAGE);
     }
 
     private void launchPackage(String pkg) {
@@ -376,12 +629,13 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void takeScreenshot() {
-        InputManager im = mContext.getSystemService(InputManager.class);
-        if (im == null) return;
+        if (mInputManager == null) return;
         long now = SystemClock.uptimeMillis();
-        im.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SYSRQ, 0),
+        mInputManager.injectInputEvent(
+                new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SYSRQ, 0),
                 InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
-        im.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SYSRQ, 0),
+        mInputManager.injectInputEvent(
+                new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SYSRQ, 0),
                 InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
     }
 
