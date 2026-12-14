@@ -6,12 +6,16 @@
 package org.lineageos.settings
 
 import android.content.ContentProvider
+import android.content.Context
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import org.lineageos.settings.auxcamera.AuxCameraUtils
 import org.lineageos.settings.charge.ChargeBoostUtils
+import org.lineageos.settings.gamekey.GameKeyPrefs
+import org.lineageos.settings.rgbled.RgbLedPrefs
+import org.lineageos.settings.rgbled.RgbLedUtils
 import org.lineageos.settings.saturation.SaturationUtils
 import org.lineageos.settings.thermal.ThermalUtils
 
@@ -46,6 +50,24 @@ class SummaryProvider : ContentProvider() {
         return Bundle().apply { putString(KEY_SUMMARY, summary) }
     }
 
+
+    private fun getRgbLedSummary(context: Context): String {
+        if (!RgbLedUtils.isSupported()) {
+            return context.getString(R.string.charge_boost_unsupported)
+        }
+        return context.getString(
+            if (RgbLedPrefs.isEnabled(context)) R.string.bypass_charge_on
+            else R.string.bypass_charge_off
+        )
+    }
+
+    private fun getGameKeySummary(context: Context): String {
+        return context.getString(
+            if (GameKeyPrefs.isEnabled(context)) R.string.bypass_charge_on
+            else R.string.bypass_charge_off
+        )
+    }
+
     override fun query(
         uri: Uri, projection: Array<String>?, selection: String?,
         selectionArgs: Array<String>?, sortOrder: String?
@@ -67,5 +89,7 @@ class SummaryProvider : ContentProvider() {
         private const val METHOD_AUX_CAMERA = "auxCameraSummary"
         private const val METHOD_SATURATION = "saturationSummary"
         private const val METHOD_CHARGE_BOOST = "chargeBoostSummary"
+        private const val METHOD_RGB_LED = "rgbLedSummary"
+        private const val METHOD_GAME_KEY = "gameKeySummary"
     }
 }

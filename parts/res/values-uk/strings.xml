@@ -4,4 +4,73 @@
     <string name="bypass_charge_summary">Пряме живлення смартфона від USB без заряджання батареї. Автоматично вимикається після від’єднання кабелю.</string>
     <string name="bypass_charge_on">Увімк.</string>
     <string name="bypass_charge_off">Вимк.</string>
+
+    <!-- Camera RGB LED -->
+    <string name="rgb_led_title">RGB-підсвітка камери</string>
+    <string name="rgb_led_summary">Сповіщення, дзвінки та індикатор заряджання</string>
+    <string name="rgb_led_master_summary">Керування RGB-підсвіткою біля блоку камер</string>
+    <string name="rgb_led_brightness_title">Яскравість</string>
+    <string name="rgb_led_test_title">Тест підсвітки</string>
+    <string name="rgb_led_test_summary">Перевірити поточний колір і яскравість (3,5 с)</string>
+    <string name="rgb_led_group_notifications">Сповіщення</string>
+    <string name="rgb_led_notif_title">Підсвітка сповіщень</string>
+    <string name="rgb_led_notif_summary">Світити при надходженні непрочитаних сповіщень</string>
+    <string name="rgb_led_notif_mode_title">Режим сповіщень</string>
+    <string name="rgb_led_mode_breath">Дихання до перегляду</string>
+    <string name="rgb_led_mode_pulse">Короткий спалах (економія заряду)</string>
+    <string name="rgb_led_notif_color_title">Основний колір сповіщень</string>
+    <string name="rgb_led_per_app_title">Кольори для окремих додатків</string>
+    <string name="rgb_led_per_app_summary_empty">Для всіх додатків використовується основний колір</string>
+    <string name="rgb_led_per_app_summary_count">Власний колір обрано для %1$d додатків</string>
+    <string name="rgb_led_off_screen_on_title">Вимикати при ввімкненому екрані</string>
+    <string name="rgb_led_off_screen_on_summary">Гасити індикатор сповіщень і зарядки, коли екран активний</string>
+    <string name="rgb_led_respect_dnd_title">Враховувати «Не турбувати»</string>
+    <string name="rgb_led_respect_dnd_summary">Не світити при сповіщеннях у режимі «Не турбувати»</string>
+    <string name="rgb_led_group_events">Дзвінки, заряджання та тригери</string>
+    <string name="rgb_led_call_title">Вхідний дзвінок</string>
+    <string name="rgb_led_call_summary">Пульсація підсвітки під час вхідного виклику</string>
+    <string name="rgb_led_call_color_title">Колір вхідного дзвінка</string>
+    <string name="rgb_led_charging_title">Індикатор заряджання</string>
+    <string name="rgb_led_charging_summary">М’яке світіння під час зарядки (зелений від 95%)</string>
+    <string name="rgb_led_charging_color_title">Колір заряджання</string>
+    <string name="rgb_led_trigger_flash_title">Спалах при висуванні тригерів</string>
+    <string name="rgb_led_trigger_flash_summary">Короткий спалах під час відкриття механічних повзунків</string>
+    <string name="rgb_led_trigger_flash_color_title">Колір спалаху тригерів</string>
+    <string name="rgb_led_pick_color">Оберіть колір</string>
+    <string name="rgb_led_reset_default">За замовч.</string>
+    <string name="rgb_led_search_apps">Пошук додатків</string>
+    <string name="rgb_led_footer">Апаратне «дихання» виконується самим контролером AW22127 без утримання wakelock-ів процесора.</string>
+
+    <!-- Mechanical Gaming Triggers -->
+    <string name="gamekey_title">Ігрові тригери</string>
+    <string name="gamekey_summary">Швидкі дії поза грою та проброс у Game Space</string>
+    <string name="gamekey_master_summary">Використовувати механічні тригери для швидких дій поза іграми</string>
+    <string name="gamekey_screen_off_title">Працювати при вимкненому екрані</string>
+    <string name="gamekey_screen_off_summary">Дозволити дії (ліхтарик, медіа тощо), коли екран вимкнено</string>
+    <string name="gamekey_group_left">Лівий тригер (L)</string>
+    <string name="gamekey_group_right">Правий тригер (R)</string>
+    <string name="gamekey_single_press">Одиночне натискання</string>
+    <string name="gamekey_long_press">Довге утримання</string>
+    <string name="gamekey_custom_app_title">Обраний додаток</string>
+    <string name="gamekey_custom_app_unset">Не обрано</string>
+    <string name="gamekey_group_games">Повзунки та ігри</string>
+    <string name="gamekey_slider_action_title">Дія при висуванні повзунка</string>
+    <string name="gamekey_custom_games_title">Додаткові ігри (прямий проброс)</string>
+    <string name="gamekey_custom_games_summary_empty">Автовизначення через Game Space і категорію ігор</string>
+    <string name="gamekey_custom_games_summary_count">Обрано додатково: %1$d</string>
+    <string name="gamekey_pick_action">Оберіть дію</string>
+    <string name="gamekey_action_none">Немає дії</string>
+    <string name="gamekey_action_torch">Ліхтарик</string>
+    <string name="gamekey_action_wallet">Google Гаманець</string>
+    <string name="gamekey_action_camera">Камера</string>
+    <string name="gamekey_action_screenshot">Скріншот</string>
+    <string name="gamekey_action_media_play_pause">Відтворення / Пауза</string>
+    <string name="gamekey_action_media_next">Наступний трек</string>
+    <string name="gamekey_action_media_prev">Попередній трек</string>
+    <string name="gamekey_action_mute_toggle">Звук / Вібро / Тиша</string>
+    <string name="gamekey_action_dnd_toggle">Не турбувати</string>
+    <string name="gamekey_action_gamespace">Відкрити Game Space</string>
+    <string name="gamekey_action_launch_app">Запустити додаток</string>
+    <string name="gamekey_footer">В іграх тригери автоматично передаються в Game Space. Відкрий бокову панель Game Space у грі та налаштуй точки дотику для тригерів L і R через Key Mapper (підтримується одночасний мультитач).</string>
+
 </resources>

@@ -8,3 +8,7 @@ allow devicesettings_app vendor_sysfs_graphics:dir search;
 allow devicesettings_app vendor_sysfs_graphics:file rw_file_perms;
 allow devicesettings_app vendor_sysfs_kgsl:dir search;
 allow devicesettings_app vendor_sysfs_kgsl:{ file lnk_file } rw_file_perms;
+
+# Camera RGB LED (aw22xxx) control from XiaomiParts
+allow devicesettings_app vendor_sysfs_aw22xxx_led:dir r_dir_perms;
+allow devicesettings_app vendor_sysfs_aw22xxx_led:file rw_file_perms;

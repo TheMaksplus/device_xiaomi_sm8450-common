@@ -108,4 +108,73 @@
     <string name="bypass_charge_summary">Power the phone directly from USB without charging the battery. Automatically turns off when unplugged.</string>
     <string name="bypass_charge_on">On</string>
     <string name="bypass_charge_off">Off</string>
+
+    <!-- Camera RGB LED -->
+    <string name="rgb_led_title">Camera RGB LED</string>
+    <string name="rgb_led_summary">Notifications, calls, and charging ring light</string>
+    <string name="rgb_led_master_summary">Control the RGB light ring around the rear camera</string>
+    <string name="rgb_led_brightness_title">Brightness</string>
+    <string name="rgb_led_test_title">Test RGB light</string>
+    <string name="rgb_led_test_summary">Preview current color and brightness for 3.5 seconds</string>
+    <string name="rgb_led_group_notifications">Notifications</string>
+    <string name="rgb_led_notif_title">Notification light</string>
+    <string name="rgb_led_notif_summary">Glow when unread notifications arrive</string>
+    <string name="rgb_led_notif_mode_title">Notification effect</string>
+    <string name="rgb_led_mode_breath">Breathing until viewed</string>
+    <string name="rgb_led_mode_pulse">Short flash (battery saver)</string>
+    <string name="rgb_led_notif_color_title">Default notification color</string>
+    <string name="rgb_led_per_app_title">Per-app colors</string>
+    <string name="rgb_led_per_app_summary_empty">Use default color for all apps</string>
+    <string name="rgb_led_per_app_summary_count">Custom color set for %1$d app(s)</string>
+    <string name="rgb_led_off_screen_on_title">Turn off while screen is on</string>
+    <string name="rgb_led_off_screen_on_summary">Pause notification and charging light when screen wakes</string>
+    <string name="rgb_led_respect_dnd_title">Respect Do Not Disturb</string>
+    <string name="rgb_led_respect_dnd_summary">Do not light up for notifications while DND is active</string>
+    <string name="rgb_led_group_events">Calls, charging &amp; triggers</string>
+    <string name="rgb_led_call_title">Incoming call</string>
+    <string name="rgb_led_call_summary">Pulse the camera ring during incoming calls</string>
+    <string name="rgb_led_call_color_title">Incoming call color</string>
+    <string name="rgb_led_charging_title">Charging indicator</string>
+    <string name="rgb_led_charging_summary">Subtle glow while charging (green above 95%)</string>
+    <string name="rgb_led_charging_color_title">Charging color</string>
+    <string name="rgb_led_trigger_flash_title">Trigger pop-up flash</string>
+    <string name="rgb_led_trigger_flash_summary">Brief flash when sliding mechanical triggers out</string>
+    <string name="rgb_led_trigger_flash_color_title">Trigger flash color</string>
+    <string name="rgb_led_pick_color">Choose color</string>
+    <string name="rgb_led_reset_default">Default</string>
+    <string name="rgb_led_search_apps">Search apps</string>
+    <string name="rgb_led_footer">Hardware breathing runs directly on the AW22127 controller without holding CPU wakelocks.</string>
+
+    <!-- Mechanical Gaming Triggers -->
+    <string name="gamekey_title">Gaming triggers</string>
+    <string name="gamekey_summary">Pop-up shoulder button shortcuts &amp; game pass-through</string>
+    <string name="gamekey_master_summary">Use mechanical triggers for shortcuts outside games</string>
+    <string name="gamekey_screen_off_title">Work when screen is off</string>
+    <string name="gamekey_screen_off_summary">Allow trigger actions such as flashlight or media while screen is off</string>
+    <string name="gamekey_group_left">Left trigger (L)</string>
+    <string name="gamekey_group_right">Right trigger (R)</string>
+    <string name="gamekey_single_press">Single press</string>
+    <string name="gamekey_long_press">Long press</string>
+    <string name="gamekey_custom_app_title">Selected app</string>
+    <string name="gamekey_custom_app_unset">Not selected</string>
+    <string name="gamekey_group_games">Sliders &amp; games</string>
+    <string name="gamekey_slider_action_title">Slider pop-up action</string>
+    <string name="gamekey_custom_games_title">Extra game pass-through apps</string>
+    <string name="gamekey_custom_games_summary_empty">Auto-detected via Game Space and game category</string>
+    <string name="gamekey_custom_games_summary_count">%1$d extra app(s) selected</string>
+    <string name="gamekey_pick_action">Choose action</string>
+    <string name="gamekey_action_none">None</string>
+    <string name="gamekey_action_torch">Flashlight</string>
+    <string name="gamekey_action_wallet">Google Wallet</string>
+    <string name="gamekey_action_camera">Camera</string>
+    <string name="gamekey_action_screenshot">Screenshot</string>
+    <string name="gamekey_action_media_play_pause">Media play / pause</string>
+    <string name="gamekey_action_media_next">Next track</string>
+    <string name="gamekey_action_media_prev">Previous track</string>
+    <string name="gamekey_action_mute_toggle">Sound / Vibrate / Silent</string>
+    <string name="gamekey_action_dnd_toggle">Do Not Disturb</string>
+    <string name="gamekey_action_gamespace">Open Game Space</string>
+    <string name="gamekey_action_launch_app">Launch app</string>
+    <string name="gamekey_footer">Inside games, triggers automatically pass through to Game Space. Open the Game Space sidebar in any game and use Key Mapper to bind L and R triggers to screen touch points (supports simultaneous multi-touch).</string>
+
 </resources>
