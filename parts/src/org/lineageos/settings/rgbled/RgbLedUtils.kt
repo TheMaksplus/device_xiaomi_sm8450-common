@@ -74,11 +74,12 @@ object RgbLedUtils {
         }
     }
 
-    // AW22127 driver clamps frq register directly to 0..64 (factory breath.bin uses 9..11).
-    fun setBreath(rgbHex: Int, imaxIndex: Int, frqTicks: Int = 64) {
+    // aw22xxx_frq_store() accepts milliseconds (0..4032, step 64ms) and maps them via
+    // find_closest_value() to AW22127 timing register index 0..63 (phase_ms = time / 2).
+    fun setBreath(rgbHex: Int, imaxIndex: Int, periodMs: Int = 1024) {
         if (!isSupported()) return
         val clampedImax = imaxIndex.coerceIn(0, MAX_IMAX_INDEX)
-        val clampedFrq = frqTicks.coerceIn(2, 64)
+        val clampedFrq = periodMs.coerceIn(128, 3072)
         executor.execute {
             writeNode(NODE_HWEN, "1")
             writeNode(NODE_IMAX, clampedImax.toString())
