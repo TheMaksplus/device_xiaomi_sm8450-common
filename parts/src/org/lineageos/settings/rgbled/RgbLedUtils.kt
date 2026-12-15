@@ -75,7 +75,7 @@ object RgbLedUtils {
     }
 
     // AW22127 driver clamps frq register directly to 0..64 (factory breath.bin uses 9..11).
-    fun setBreath(rgbHex: Int, imaxIndex: Int, frqTicks: Int = 10) {
+    fun setBreath(rgbHex: Int, imaxIndex: Int, frqTicks: Int = 64) {
         if (!isSupported()) return
         val clampedImax = imaxIndex.coerceIn(0, MAX_IMAX_INDEX)
         val clampedFrq = frqTicks.coerceIn(2, 64)

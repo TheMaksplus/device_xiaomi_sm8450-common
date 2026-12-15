@@ -215,7 +215,7 @@ object RgbLedManager {
         val pv = previewColor
         if (pv != null) {
             if (previewBreath) {
-                applyBreath(pv, imax, 8)
+                applyBreath(pv, imax, 64)
             } else {
                 applySolid(pv, imax)
             }
@@ -228,7 +228,7 @@ object RgbLedManager {
         }
 
         if (inCall && RgbLedPrefs.isCallEnabled(ctx)) {
-            applyBreath(RgbLedPrefs.getCallColor(ctx), imax, 4)
+            applyBreath(RgbLedPrefs.getCallColor(ctx), imax, 32)
             return
         }
 
@@ -244,7 +244,7 @@ object RgbLedManager {
             !suppressByScreen && !suppressByDnd
         ) {
             val latestColor = activeNotifs.values.last()
-            val period = if (RgbLedPrefs.getNotifMode(ctx) == RgbLedPrefs.MODE_PULSE) 5 else 10
+            val period = if (RgbLedPrefs.getNotifMode(ctx) == RgbLedPrefs.MODE_PULSE) 32 else 64
             applyBreath(latestColor, imax, period)
             return
         }
