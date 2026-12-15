@@ -45,9 +45,18 @@ object RgbLedUtils {
         }
     }
 
+    // POCO F4 GT (ingres) AW22127 hardware channel order is BRG (0x10=B, 0x11=R, 0x12=G),
+    // verified against factory aw22xxx_cfg_led_{blue,red,green,yellow}_on.bin.
+    private fun rgbToBrgHex(rgbHex: Int): String {
+        val r = (rgbHex shr 16) and 0xFF
+        val g = (rgbHex shr 8) and 0xFF
+        val b = rgbHex and 0xFF
+        val brg = (b shl 16) or (r shl 8) or g
+        return String.format("%06x", brg)
+    }
+
     private fun applyRgbToAllZones(rgbHex: Int) {
-        val color = rgbHex and 0xFFFFFF
-        val hexStr = String.format("%06x", color)
+        val hexStr = rgbToBrgHex(rgbHex)
         for (zone in 0..8) {
             writeNode(NODE_RGB, "$zone $hexStr")
         }
@@ -65,10 +74,11 @@ object RgbLedUtils {
         }
     }
 
-    fun setBreath(rgbHex: Int, imaxIndex: Int, periodMs: Int = 1024) {
+    // AW22127 driver clamps frq register directly to 0..64 (factory breath.bin uses 9..11).
+    fun setBreath(rgbHex: Int, imaxIndex: Int, frqTicks: Int = 10) {
         if (!isSupported()) return
         val clampedImax = imaxIndex.coerceIn(0, MAX_IMAX_INDEX)
-        val clampedFrq = periodMs.coerceIn(128, 3072)
+        val clampedFrq = frqTicks.coerceIn(2, 64)
         executor.execute {
             writeNode(NODE_HWEN, "1")
             writeNode(NODE_IMAX, clampedImax.toString())

@@ -20,6 +20,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -90,6 +91,9 @@ public class KeyHandler implements DeviceKeyHandler {
     private final DisplayManager mDisplayManager;
     private final InputManager mInputManager;
 
+    private final PowerManager.WakeLock mActionWakeLock;
+    private WifiManager.WifiLock mGameWifiLock;
+
     private String mRearCameraId;
     private int mMaxTorchLevel = 1;
     private volatile boolean mTorchEnabled = false;
@@ -134,6 +138,14 @@ public class KeyHandler implements DeviceKeyHandler {
         mVibrator = context.getSystemService(Vibrator.class);
         mDisplayManager = context.getSystemService(DisplayManager.class);
         mInputManager = context.getSystemService(InputManager.class);
+
+        if (mPowerManager != null) {
+            mActionWakeLock = mPowerManager.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK, "IngresGameKey:Action");
+            mActionWakeLock.setReferenceCounted(false);
+        } else {
+            mActionWakeLock = null;
+        }
 
         initCamera();
         initGameSpaceObserver();
@@ -221,6 +233,8 @@ public class KeyHandler implements DeviceKeyHandler {
             mMapperEditing = editing;
             mActiveMappings = parsed;
 
+            updateGameWifiLock(active);
+
             if (!active || editing || parsed.isEmpty()) {
                 mHandler.post(this::releaseAllMappedTouches);
             }
@@ -257,6 +271,7 @@ public class KeyHandler implements DeviceKeyHandler {
                         String sliderAction = getSetting(
                                 GameKeyPrefs.KEY_SLIDER_ACTION, GameKeyPrefs.ACTION_NONE);
                         if (!GameKeyPrefs.ACTION_NONE.equals(sliderAction)) {
+                            if (!interactive) acquireActionWakeLock(2000L);
                             vibrate(false);
                             executeAction(sliderAction, keyCode == KeyEvent.KEYCODE_F3);
                         }
@@ -322,6 +337,10 @@ public class KeyHandler implements DeviceKeyHandler {
         }
 
         if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            if (!interactive) {
+                // Keep CPU awake across the 420ms long-press window + action execution
+                acquireActionWakeLock(2000L);
+            }
             if (isLeft) {
                 mLeftLongFired = false;
                 mHandler.removeCallbacks(mLeftLongRunnable);
@@ -584,6 +603,43 @@ public class KeyHandler implements DeviceKeyHandler {
         }
     }
 
+    private void acquireActionWakeLock(long timeoutMs) {
+        if (mActionWakeLock == null) return;
+        try {
+            mActionWakeLock.acquire(timeoutMs);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void updateGameWifiLock(boolean active) {
+        mHandler.post(() -> {
+            try {
+                if (active) {
+                    if (mGameWifiLock == null) {
+                        WifiManager wm = mContext.getSystemService(WifiManager.class);
+                        if (wm != null) {
+                            mGameWifiLock = wm.createWifiLock(
+                                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY,
+                                    "IngresGameKeyLowLatency");
+                            mGameWifiLock.setReferenceCounted(false);
+                        }
+                    }
+                    if (mGameWifiLock != null && !mGameWifiLock.isHeld()) {
+                        mGameWifiLock.acquire();
+                        Log.i(TAG, "Acquired WIFI_MODE_FULL_LOW_LATENCY for game session");
+                    }
+                } else {
+                    if (mGameWifiLock != null && mGameWifiLock.isHeld()) {
+                        mGameWifiLock.release();
+                        Log.i(TAG, "Released WIFI_MODE_FULL_LOW_LATENCY");
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "updateGameWifiLock failed: " + e.getMessage());
+            }
+        });
+    }
+
     private void wakeScreenIfNeeded() {
         if (mPowerManager != null && !mPowerManager.isInteractive()) {
             mPowerManager.wakeUp(
@@ -652,19 +708,40 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void toggleTorch() {
-        if (mCameraManager == null || mRearCameraId == null) return;
+        acquireActionWakeLock(1500L);
+        if (mCameraManager == null) return;
+        if (mRearCameraId == null) {
+            initCamera();
+            if (mRearCameraId == null) return;
+        }
+        final boolean wantOn = !mTorchEnabled;
+        if (!applyTorchState(wantOn)) {
+            // CameraService occasionally rejects the very first call right after Deep Sleep;
+            // retry once after a short settle delay while holding the partial wake lock.
+            mHandler.postDelayed(() -> applyTorchState(wantOn), 150L);
+        }
+    }
+
+    private boolean applyTorchState(boolean enable) {
         try {
-            if (!mTorchEnabled) {
+            if (enable) {
                 if (mMaxTorchLevel > 1) {
-                    mCameraManager.turnOnTorchWithStrengthLevel(mRearCameraId, mMaxTorchLevel);
+                    try {
+                        mCameraManager.turnOnTorchWithStrengthLevel(mRearCameraId, mMaxTorchLevel);
+                    } catch (Exception e) {
+                        Log.w(TAG, "turnOnTorchWithStrengthLevel failed, falling back: " + e.getMessage());
+                        mCameraManager.setTorchMode(mRearCameraId, true);
+                    }
                 } else {
                     mCameraManager.setTorchMode(mRearCameraId, true);
                 }
             } else {
                 mCameraManager.setTorchMode(mRearCameraId, false);
             }
+            return true;
         } catch (Exception e) {
-            Log.w(TAG, "toggleTorch failed: " + e.getMessage());
+            Log.w(TAG, "applyTorchState(" + enable + ") failed: " + e.getMessage());
+            return false;
         }
     }
 
@@ -689,29 +766,42 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void launchCamera() {
-        boolean wasInteractive = mPowerManager != null && mPowerManager.isInteractive();
-        boolean locked = (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked())
+        acquireActionWakeLock(2500L);
+        final boolean wasInteractive = mPowerManager != null && mPowerManager.isInteractive();
+        final boolean locked = (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked())
                 || !wasInteractive;
         wakeScreenIfNeeded();
-        if (locked) {
-            Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE);
-            intent.setClassName("com.android.camera", "com.android.camera.Camera");
-            if (mContext.getPackageManager().resolveActivityAsUser(
-                    intent, 0, UserHandle.USER_CURRENT) == null) {
-                intent.setComponent(null);
+        final Runnable launchTask = () -> {
+            try {
+                if (locked) {
+                    Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE);
+                    intent.setClassName("com.android.camera", "com.android.camera.Camera");
+                    if (mContext.getPackageManager().resolveActivityAsUser(
+                            intent, 0, UserHandle.USER_CURRENT) == null) {
+                        intent.setComponent(null);
+                    }
+                    intent.putExtra("StartActivityWhenLocked", true);
+                    intent.putExtra("android.intent.extra.CAMERA_LAUNCH_SOURCE", 1);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+                    mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+                    return;
+                }
+                Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+            } catch (Exception e) {
+                Log.w(TAG, "launchCamera failed: " + e.getMessage());
             }
-            intent.putExtra("StartActivityWhenLocked", true);
-            intent.putExtra("android.intent.extra.CAMERA_LAUNCH_SOURCE", 1);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-            mContext.startActivityAsUser(intent, UserHandle.CURRENT);
-            return;
+        };
+        if (!wasInteractive) {
+            // Give PowerManager.wakeUp() + Keyguard a moment to exit Deep Doze before starting activity
+            mHandler.postDelayed(launchTask, 120L);
+        } else {
+            launchTask.run();
         }
-        Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        mContext.startActivityAsUser(intent, UserHandle.CURRENT);
     }
 
     private void launchWallet() {
