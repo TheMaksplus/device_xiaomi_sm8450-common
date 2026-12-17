@@ -200,8 +200,10 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.biometrics.face.xml
 
 # Esim
+ifeq ($(TARGET_HAS_ESIM),true)
 PRODUCT_PACKAGES += \
     XiaomiEsimSwitcher
+endif
 
 # Fingerprint
 PRODUCT_PACKAGES += \

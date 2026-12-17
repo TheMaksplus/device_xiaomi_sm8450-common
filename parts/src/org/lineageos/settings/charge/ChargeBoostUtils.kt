@@ -66,7 +66,7 @@ object ChargeBoostUtils {
     }
 
     fun resetManualBypassIfActive() {
-        if (manualBypass) {
+        if (manualBypass || isBypassEnabled()) {
             setBypassEnabled(false)
         }
     }

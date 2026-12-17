@@ -44,9 +44,12 @@ import java.nio.charset.StandardCharsets;
 
 import com.android.internal.os.DeviceKeyHandler;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class KeyHandler implements DeviceKeyHandler {
     private static final String TAG = "IngresGameKeyHandler";
@@ -106,12 +109,25 @@ public class KeyHandler implements DeviceKeyHandler {
     private final LinkedHashMap<Integer, ActiveTouch> mActiveTouches = new LinkedHashMap<>();
     private long mGestureDownTime = 0L;
 
+    private volatile boolean mMasterEnabled = true;
+    private volatile boolean mAllowScreenOff = false;
+    private volatile String mLeftSingle = GameKeyPrefs.ACTION_NONE;
+    private volatile String mLeftLong = GameKeyPrefs.ACTION_TORCH;
+    private volatile String mRightSingle = GameKeyPrefs.ACTION_NONE;
+    private volatile String mRightLong = GameKeyPrefs.ACTION_CAMERA;
+    private volatile String mSliderAction = GameKeyPrefs.ACTION_NONE;
+    private volatile String mLeftApp = "";
+    private volatile String mRightApp = "";
+    private volatile Set<String> mCustomGames = Collections.emptySet();
+
     private boolean mLeftLongFired = false;
     private boolean mRightLongFired = false;
+    private boolean mLeftConsumedInGame = false;
+    private boolean mRightConsumedInGame = false;
 
     private final Runnable mLeftLongRunnable = () -> {
         mLeftLongFired = true;
-        String action = getSetting(GameKeyPrefs.KEY_LEFT_LONG, GameKeyPrefs.ACTION_TORCH);
+        String action = mLeftLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
             executeAction(action, true);
@@ -120,7 +136,7 @@ public class KeyHandler implements DeviceKeyHandler {
 
     private final Runnable mRightLongRunnable = () -> {
         mRightLongFired = true;
-        String action = getSetting(GameKeyPrefs.KEY_RIGHT_LONG, GameKeyPrefs.ACTION_CAMERA);
+        String action = mRightLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
             executeAction(action, false);
@@ -147,28 +163,114 @@ public class KeyHandler implements DeviceKeyHandler {
             mActionWakeLock = null;
         }
 
+        resetStaleGameSpaceState();
+        initPrefsObserver();
         initCamera();
         initGameSpaceObserver();
         Log.i(TAG, "Ingres GameKey DeviceKeyHandler initialized");
     }
 
+    private void resetStaleGameSpaceState() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            Settings.System.putIntForUser(cr, SETTING_GS_ACTIVE, 0, UserHandle.USER_CURRENT);
+            Settings.System.putIntForUser(cr, SETTING_GS_EDITING, 0, UserHandle.USER_CURRENT);
+            Settings.System.putStringForUser(cr, SETTING_GS_MAPPINGS, "", UserHandle.USER_CURRENT);
+        } catch (Exception e) {
+            Log.w(TAG, "resetStaleGameSpaceState failed: " + e.getMessage());
+        }
+    }
+
+    private void initPrefsObserver() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            ContentObserver obs = new ContentObserver(mHandler) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    refreshPrefs();
+                }
+            };
+            String[] keys = new String[]{
+                GameKeyPrefs.KEY_ENABLED,
+                GameKeyPrefs.KEY_SCREEN_OFF,
+                GameKeyPrefs.KEY_LEFT_SINGLE,
+                GameKeyPrefs.KEY_LEFT_LONG,
+                GameKeyPrefs.KEY_RIGHT_SINGLE,
+                GameKeyPrefs.KEY_RIGHT_LONG,
+                GameKeyPrefs.KEY_SLIDER_ACTION,
+                GameKeyPrefs.KEY_LEFT_APP,
+                GameKeyPrefs.KEY_RIGHT_APP,
+                GameKeyPrefs.KEY_CUSTOM_GAMES,
+            };
+            for (String key : keys) {
+                cr.registerContentObserver(Settings.System.getUriFor(key),
+                        false, obs, UserHandle.USER_ALL);
+            }
+            refreshPrefs();
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to register prefs observer: " + e.getMessage());
+        }
+    }
+
+    private void refreshPrefs() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            mMasterEnabled = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_ENABLED, 1, UserHandle.USER_CURRENT) == 1;
+            mAllowScreenOff = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_SCREEN_OFF, 0, UserHandle.USER_CURRENT) == 1;
+            mLeftSingle = getSetting(GameKeyPrefs.KEY_LEFT_SINGLE, GameKeyPrefs.ACTION_NONE);
+            mLeftLong = getSetting(GameKeyPrefs.KEY_LEFT_LONG, GameKeyPrefs.ACTION_TORCH);
+            mRightSingle = getSetting(GameKeyPrefs.KEY_RIGHT_SINGLE, GameKeyPrefs.ACTION_NONE);
+            mRightLong = getSetting(GameKeyPrefs.KEY_RIGHT_LONG, GameKeyPrefs.ACTION_CAMERA);
+            mSliderAction = getSetting(GameKeyPrefs.KEY_SLIDER_ACTION, GameKeyPrefs.ACTION_NONE);
+            mLeftApp = getSetting(GameKeyPrefs.KEY_LEFT_APP, "");
+            mRightApp = getSetting(GameKeyPrefs.KEY_RIGHT_APP, "");
+            String custom = Settings.System.getStringForUser(
+                    cr, GameKeyPrefs.KEY_CUSTOM_GAMES, UserHandle.USER_CURRENT);
+            Set<String> games = new HashSet<>();
+            if (custom != null && !custom.isEmpty()) {
+                for (String pkg : custom.split(",")) {
+                    String trimmed = pkg.trim();
+                    if (!trimmed.isEmpty()) games.add(trimmed);
+                }
+            }
+            mCustomGames = games;
+        } catch (Exception e) {
+            Log.w(TAG, "refreshPrefs failed: " + e.getMessage());
+        }
+    }
+
     private void initCamera() {
         if (mCameraManager == null) return;
         try {
+            String fallbackId = null;
+            int fallbackMaxLvl = 1;
             for (String id : mCameraManager.getCameraIdList()) {
                 CameraCharacteristics c = mCameraManager.getCameraCharacteristics(id);
                 Integer facing = c.get(CameraCharacteristics.LENS_FACING);
                 Boolean hasFlash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
                 if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK
                         && Boolean.TRUE.equals(hasFlash)) {
-                    mRearCameraId = id;
                     Integer maxLvl = c.get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL);
-                    if (maxLvl != null && maxLvl > 1) {
-                        mMaxTorchLevel = maxLvl;
+                    int lvl = (maxLvl != null && maxLvl > 1) ? maxLvl : 1;
+                    // Match SystemUI FlashlightControllerImpl by preferring the logical multi-camera
+                    if (!c.getPhysicalCameraIds().isEmpty()) {
+                        mRearCameraId = id;
+                        mMaxTorchLevel = lvl;
+                        break;
                     }
-                    break;
+                    if (fallbackId == null) {
+                        fallbackId = id;
+                        fallbackMaxLvl = lvl;
+                    }
                 }
             }
+            if (mRearCameraId == null && fallbackId != null) {
+                mRearCameraId = fallbackId;
+                mMaxTorchLevel = fallbackMaxLvl;
+            }
+            Log.i(TAG, "Selected torch cameraId=" + mRearCameraId + " maxLevel=" + mMaxTorchLevel);
             mCameraManager.registerTorchCallback(new CameraManager.TorchCallback() {
                 @Override
                 public void onTorchModeChanged(String cameraId, boolean enabled) {
@@ -253,9 +355,7 @@ public class KeyHandler implements DeviceKeyHandler {
         }
 
         final int action = event.getAction();
-        final ContentResolver cr = mContext.getContentResolver();
-        final boolean masterEnabled = Settings.System.getIntForUser(
-                cr, GameKeyPrefs.KEY_ENABLED, 1, UserHandle.USER_CURRENT) == 1;
+        final boolean masterEnabled = mMasterEnabled;
 
         // Hall sensor slider events (F3/F5 = open, F4/F6 = close)
         if (keyCode == KeyEvent.KEYCODE_F3 || keyCode == KeyEvent.KEYCODE_F5
@@ -265,11 +365,8 @@ public class KeyHandler implements DeviceKeyHandler {
                 notifySliderOpened();
                 if (masterEnabled && !isGameActive()) {
                     boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
-                    boolean allowOff = Settings.System.getIntForUser(
-                            cr, GameKeyPrefs.KEY_SCREEN_OFF, 0, UserHandle.USER_CURRENT) == 1;
-                    if (interactive || allowOff) {
-                        String sliderAction = getSetting(
-                                GameKeyPrefs.KEY_SLIDER_ACTION, GameKeyPrefs.ACTION_NONE);
+                    if (interactive || mAllowScreenOff) {
+                        String sliderAction = mSliderAction;
                         if (!GameKeyPrefs.ACTION_NONE.equals(sliderAction)) {
                             if (!interactive) acquireActionWakeLock(2000L);
                             vibrate(false);
@@ -281,8 +378,15 @@ public class KeyHandler implements DeviceKeyHandler {
             return null;
         }
 
+        final boolean isLeft = (keyCode == KeyEvent.KEYCODE_F1);
+
         // Trigger buttons (F1 = Left, F2 = Right)
         if (mGameSpaceActive || isGameActive()) {
+            if (action == KeyEvent.ACTION_DOWN) {
+                if (isLeft) mLeftConsumedInGame = true; else mRightConsumedInGame = true;
+            } else if (action == KeyEvent.ACTION_UP) {
+                if (isLeft) mLeftConsumedInGame = false; else mRightConsumedInGame = false;
+            }
             // While user is binding keys in GameSpace TapPointOverlay, send explicit capture broadcast
             if (mMapperEditing) {
                 if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
@@ -312,24 +416,29 @@ public class KeyHandler implements DeviceKeyHandler {
             return event;
         }
 
+        // Swallow trailing ACTION_UP after exiting a game while holding a trigger
+        if (action == KeyEvent.ACTION_UP) {
+            boolean wasInGame = isLeft ? mLeftConsumedInGame : mRightConsumedInGame;
+            if (wasInGame) {
+                if (isLeft) mLeftConsumedInGame = false; else mRightConsumedInGame = false;
+                mHandler.post(() -> handleMappedTouch(keyCode, KeyEvent.ACTION_UP, 0, 0f, 0f));
+                return null;
+            }
+        } else if (action == KeyEvent.ACTION_DOWN) {
+            if (isLeft) mLeftConsumedInGame = false; else mRightConsumedInGame = false;
+        }
+
         if (!masterEnabled) {
             return event;
         }
 
         final boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
-        final boolean allowOff = Settings.System.getIntForUser(
-                cr, GameKeyPrefs.KEY_SCREEN_OFF, 0, UserHandle.USER_CURRENT) == 1;
-        if (!interactive && !allowOff) {
+        if (!interactive && !mAllowScreenOff) {
             return null;
         }
 
-        final boolean isLeft = (keyCode == KeyEvent.KEYCODE_F1);
-        final String singleAction = isLeft
-                ? getSetting(GameKeyPrefs.KEY_LEFT_SINGLE, GameKeyPrefs.ACTION_NONE)
-                : getSetting(GameKeyPrefs.KEY_RIGHT_SINGLE, GameKeyPrefs.ACTION_NONE);
-        final String longAction = isLeft
-                ? getSetting(GameKeyPrefs.KEY_LEFT_LONG, GameKeyPrefs.ACTION_TORCH)
-                : getSetting(GameKeyPrefs.KEY_RIGHT_LONG, GameKeyPrefs.ACTION_CAMERA);
+        final String singleAction = isLeft ? mLeftSingle : mRightSingle;
+        final String longAction = isLeft ? mLeftLong : mRightLong;
 
         if (GameKeyPrefs.ACTION_NONE.equals(singleAction)
                 && GameKeyPrefs.ACTION_NONE.equals(longAction)) {
@@ -559,7 +668,6 @@ public class KeyHandler implements DeviceKeyHandler {
 
     private boolean isGameActive() {
         if (mGameSpaceActive) return true;
-        final ContentResolver cr = mContext.getContentResolver();
         try {
             ActivityTaskManager.RootTaskInfo info =
                     ActivityTaskManager.getService().getFocusedRootTaskInfo();
@@ -567,13 +675,7 @@ public class KeyHandler implements DeviceKeyHandler {
             String pkg = info.topActivity.getPackageName();
             if (pkg == null) return false;
 
-            String custom = Settings.System.getStringForUser(
-                    cr, GameKeyPrefs.KEY_CUSTOM_GAMES, UserHandle.USER_CURRENT);
-            if (custom != null && !custom.isEmpty()) {
-                for (String p : custom.split(",")) {
-                    if (pkg.equals(p.trim())) return true;
-                }
-            }
+            if (mCustomGames.contains(pkg)) return true;
 
             ApplicationInfo ai = mContext.getPackageManager().getApplicationInfo(pkg, 0);
             return ai != null && ai.category == ApplicationInfo.CATEGORY_GAME;
@@ -691,9 +793,7 @@ public class KeyHandler implements DeviceKeyHandler {
                         break;
                     case GameKeyPrefs.ACTION_LAUNCH_APP:
                         wakeScreenIfNeeded();
-                        String pkg = getSetting(
-                                isLeft ? GameKeyPrefs.KEY_LEFT_APP : GameKeyPrefs.KEY_RIGHT_APP,
-                                "");
+                        String pkg = isLeft ? mLeftApp : mRightApp;
                         if (!pkg.isEmpty()) {
                             launchPackage(pkg);
                         }

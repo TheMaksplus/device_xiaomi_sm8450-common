@@ -40,7 +40,7 @@
 
     <!-- Slow down how fast brightness can increase (white screen at night issue) -->
     <integer name="config_screenBrightnessRampRateFast">200</integer> <!-- ms per step -->
-    <integer name="config_screenBrightnessRampRateSlow">200</integer>
+    <integer name="config_screenBrightnessRampRateSlow">60</integer>
 
     <!-- Hysteresis: prevents sudden brightness jumps -->
     <integer name="config_autoBrightnessBrighteningHysteresis">15</integer> <!-- 15% -->

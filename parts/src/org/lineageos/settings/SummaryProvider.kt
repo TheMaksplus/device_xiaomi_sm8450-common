@@ -45,6 +45,8 @@ class SummaryProvider : ContentProvider() {
                 }
             )
             METHOD_SATURATION -> "${SaturationUtils.get(context)}%"
+            METHOD_RGB_LED -> getRgbLedSummary(context)
+            METHOD_GAME_KEY -> getGameKeySummary(context)
             else -> return null
         }
         return Bundle().apply { putString(KEY_SUMMARY, summary) }

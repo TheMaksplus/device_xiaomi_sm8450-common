@@ -24,7 +24,6 @@ class RgbLedService : Service() {
                 Intent.ACTION_SCREEN_OFF -> RgbLedManager.onScreenStateChanged(false)
                 Intent.ACTION_BATTERY_CHANGED -> RgbLedManager.onBatteryChanged(intent)
                 NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> RgbLedManager.onDndChanged()
-                RgbLedManager.ACTION_TRIGGER_FLASH -> RgbLedManager.onTriggerSliderOpened()
             }
         }
     }
@@ -41,9 +40,8 @@ class RgbLedService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
-            addAction(RgbLedManager.ACTION_TRIGGER_FLASH)
         }
-        val stickyBattery = registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        val stickyBattery = registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
         registered = true
         if (stickyBattery != null) {
             RgbLedManager.onBatteryChanged(stickyBattery)

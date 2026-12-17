@@ -39,6 +39,7 @@ class ClearSpeakerActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var mediaPlayer: MediaPlayer? = null
     private var playing by mutableStateOf(false)
+    private var savedMusicVolume: Int = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +81,9 @@ class ClearSpeakerActivity : ComponentActivity() {
     private fun startPlaying() {
         audioManager.setParameters("status_earpiece_clean=on")
         volumeControlStream = AudioManager.STREAM_MUSIC
+        savedMusicVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
         val player = MediaPlayer()
         try {
             player.setAudioAttributes(
@@ -98,6 +102,7 @@ class ClearSpeakerActivity : ComponentActivity() {
         } catch (e: IOException) {
             Log.e(TAG, "Failed to play speaker clean sound!", e)
             player.release()
+            restoreMusicVolume()
             audioManager.setParameters("status_earpiece_clean=off")
             return
         }
@@ -115,8 +120,16 @@ class ClearSpeakerActivity : ComponentActivity() {
             it.release()
         }
         mediaPlayer = null
+        restoreMusicVolume()
         audioManager.setParameters("status_earpiece_clean=off")
         playing = false
+    }
+
+    private fun restoreMusicVolume() {
+        if (savedMusicVolume >= 0) {
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0)
+            savedMusicVolume = -1
+        }
     }
 
     companion object {
