@@ -21,6 +21,7 @@ object RgbLedPrefs {
     private const val KEY_CALL_ENABLED = "call_enabled"
     private const val KEY_CALL_COLOR = "call_color"
     private const val KEY_CHARGING_ENABLED = "charging_enabled"
+    private const val KEY_CHARGING_BY_LEVEL = "charging_by_level"
     private const val KEY_CHARGING_COLOR = "charging_color"
     private const val KEY_TRIGGER_FLASH_ENABLED = "trigger_flash_enabled"
     private const val KEY_TRIGGER_FLASH_COLOR = "trigger_flash_color"
@@ -95,9 +96,14 @@ object RgbLedPrefs {
         prefs(context).edit().putInt(KEY_CALL_COLOR, color and 0xFFFFFF).apply()
     }
 
-    fun isChargingEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_CHARGING_ENABLED, false)
+    fun isChargingEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_CHARGING_ENABLED, true)
     fun setChargingEnabled(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_CHARGING_ENABLED, value).apply()
+    }
+
+    fun isChargingByLevel(context: Context): Boolean = prefs(context).getBoolean(KEY_CHARGING_BY_LEVEL, true)
+    fun setChargingByLevel(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CHARGING_BY_LEVEL, value).apply()
     }
 
     fun getChargingColor(context: Context): Int = prefs(context).getInt(KEY_CHARGING_COLOR, DEFAULT_CHARGING_COLOR)

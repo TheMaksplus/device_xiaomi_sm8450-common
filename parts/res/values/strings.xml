@@ -135,7 +135,9 @@
     <string name="rgb_led_call_summary">Pulse the camera ring during incoming calls</string>
     <string name="rgb_led_call_color_title">Incoming call color</string>
     <string name="rgb_led_charging_title">Charging indicator</string>
-    <string name="rgb_led_charging_summary">Subtle glow while charging (green above 95%)</string>
+    <string name="rgb_led_charging_summary" formatted="false">Show camera ring glow while charging (turns off at 100%)</string>
+    <string name="rgb_led_charging_by_level_title">Color by battery level</string>
+    <string name="rgb_led_charging_by_level_summary" formatted="false">1–19% red, 20–79% yellow, 80–99% green, off at 100%</string>
     <string name="rgb_led_charging_color_title">Charging color</string>
     <string name="rgb_led_trigger_flash_title">Trigger pop-up flash</string>
     <string name="rgb_led_trigger_flash_summary">Brief flash when sliding mechanical triggers out</string>

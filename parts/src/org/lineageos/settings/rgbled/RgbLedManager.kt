@@ -29,6 +29,7 @@ object RgbLedManager {
     private var appContext: Context? = null
     private var screenOn = true
     private var isCharging = false
+    private var batteryFull = false
     private var batteryLevel = 50
     private var inCall = false
     private var previewColor: Int? = null
@@ -116,9 +117,9 @@ object RgbLedManager {
             val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            batteryFull = status == BatteryManager.BATTERY_STATUS_FULL
             isCharging = plugged != 0 && (
-                status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == BatteryManager.BATTERY_STATUS_FULL
+                status == BatteryManager.BATTERY_STATUS_CHARGING || batteryFull
                 )
             if (level >= 0 && scale > 0) {
                 batteryLevel = (level * 100) / scale
@@ -249,9 +250,17 @@ object RgbLedManager {
             return
         }
 
-        if (isCharging && RgbLedPrefs.isChargingEnabled(ctx) && !suppressByScreen) {
-            val chgColor = if (batteryLevel >= 95) 0x00E676 else RgbLedPrefs.getChargingColor(ctx)
-            applySolid(chgColor, minOf(imax, 3))
+        if (isCharging && RgbLedPrefs.isChargingEnabled(ctx) && !batteryFull && batteryLevel < 100) {
+            val chgColor = if (RgbLedPrefs.isChargingByLevel(ctx)) {
+                when {
+                    batteryLevel < 20 -> 0xFF1744 // Red (1-19%)
+                    batteryLevel < 80 -> 0xFFD600 // Yellow (20-79%)
+                    else -> 0x00E676              // Green (80-99%)
+                }
+            } else {
+                RgbLedPrefs.getChargingColor(ctx)
+            }
+            applySolid(chgColor, imax)
             return
         }
 

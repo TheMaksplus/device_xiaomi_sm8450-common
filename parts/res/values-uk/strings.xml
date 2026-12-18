@@ -31,7 +31,9 @@
     <string name="rgb_led_call_summary">Пульсація підсвітки під час вхідного виклику</string>
     <string name="rgb_led_call_color_title">Колір вхідного дзвінка</string>
     <string name="rgb_led_charging_title">Індикатор заряджання</string>
-    <string name="rgb_led_charging_summary">М’яке світіння під час зарядки (зелений від 95%)</string>
+    <string name="rgb_led_charging_summary" formatted="false">Підсвітка під час заряджання (вимикається на 100%)</string>
+    <string name="rgb_led_charging_by_level_title">Колір за рівнем заряду</string>
+    <string name="rgb_led_charging_by_level_summary" formatted="false">1–19% червоний, 20–79% жовтий, 80–99% зелений, на 100% вимкнено</string>
     <string name="rgb_led_charging_color_title">Колір заряджання</string>
     <string name="rgb_led_trigger_flash_title">Спалах при висуванні тригерів</string>
     <string name="rgb_led_trigger_flash_summary">Короткий спалах під час відкриття механічних повзунків</string>

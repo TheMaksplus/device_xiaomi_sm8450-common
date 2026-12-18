@@ -1,3 +1,11 @@
 allow vendor_qti_init_shell vendor_sysfs_msm_perf:file w_file_perms;
 
 set_prop(vendor_qti_init_shell, vendor_panel_info_prop)
+
+# Off-mode charger RGB LED battery level indicator
+allow vendor_qti_init_shell vendor_sysfs_battery_supply:dir r_dir_perms;
+allow vendor_qti_init_shell vendor_sysfs_battery_supply:{ file lnk_file } r_file_perms;
+allow vendor_qti_init_shell sysfs_batteryinfo:dir r_dir_perms;
+allow vendor_qti_init_shell sysfs_batteryinfo:{ file lnk_file } r_file_perms;
+allow vendor_qti_init_shell vendor_sysfs_aw22xxx_led:dir r_dir_perms;
+allow vendor_qti_init_shell vendor_sysfs_aw22xxx_led:file rw_file_perms;

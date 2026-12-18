@@ -106,7 +106,9 @@
     <string name="rgb_led_call_summary">Пульсация подсветки при входящем вызове</string>
     <string name="rgb_led_call_color_title">Цвет входящего звонка</string>
     <string name="rgb_led_charging_title">Индикатор зарядки</string>
-    <string name="rgb_led_charging_summary">Мягкое свечение во время зарядки (зелёный от 95%)</string>
+    <string name="rgb_led_charging_summary" formatted="false">Подсветка во время зарядки (выключается на 100%)</string>
+    <string name="rgb_led_charging_by_level_title">Цвет по уровню заряда</string>
+    <string name="rgb_led_charging_by_level_summary" formatted="false">1–19% красный, 20–79% жёлтый, 80–99% зелёный, на 100% выключена</string>
     <string name="rgb_led_charging_color_title">Цвет зарядки</string>
     <string name="rgb_led_trigger_flash_title">Вспышка при выдвижении триггеров</string>
     <string name="rgb_led_trigger_flash_summary">Короткая вспышка при открытии механических ползунков</string>

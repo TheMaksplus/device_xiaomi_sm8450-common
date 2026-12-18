@@ -78,3 +78,6 @@ genfscon sysfs /devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-02/c42d000.qcom,
 
 # Camera RGB LED (aw22xxx)
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/890000.i2c/i2c-19/19-006a/leds/aw22xxx_led u:object_r:vendor_sysfs_aw22xxx_led:s0
+
+# Mechanical gaming triggers wakeup source
+genfscon sysfs /devices/platform/soc/soc:gamekey/wakeup u:object_r:sysfs_wakeup:s0

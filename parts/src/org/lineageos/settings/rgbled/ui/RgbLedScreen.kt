@@ -82,6 +82,7 @@ fun RgbLedScreen(onBack: () -> Unit) {
     var callEnabled by remember { mutableStateOf(RgbLedPrefs.isCallEnabled(context)) }
     var callColor by remember { mutableIntStateOf(RgbLedPrefs.getCallColor(context)) }
     var chargingEnabled by remember { mutableStateOf(RgbLedPrefs.isChargingEnabled(context)) }
+    var chargingByLevel by remember { mutableStateOf(RgbLedPrefs.isChargingByLevel(context)) }
     var chargingColor by remember { mutableIntStateOf(RgbLedPrefs.getChargingColor(context)) }
     var triggerEnabled by remember { mutableStateOf(RgbLedPrefs.isTriggerFlashEnabled(context)) }
     var triggerColor by remember { mutableIntStateOf(RgbLedPrefs.getTriggerFlashColor(context)) }
@@ -253,12 +254,27 @@ fun RgbLedScreen(onBack: () -> Unit) {
                     )
                 }
                 item {
-                    ColorPickerRow(
-                        title = stringResource(R.string.rgb_led_charging_color_title),
-                        colorHex = chargingColor,
-                        enabled = supported && enabled && chargingEnabled,
-                        onClick = { colorDialogTarget = ColorTarget.CHARGING },
+                    ExpressiveSwitchRow(
+                        titleText = stringResource(R.string.rgb_led_charging_by_level_title),
+                        summaryText = stringResource(R.string.rgb_led_charging_by_level_summary),
+                        isChecked = chargingByLevel,
+                        isEnabled = supported && enabled && chargingEnabled,
+                        onChange = {
+                            chargingByLevel = it
+                            RgbLedPrefs.setChargingByLevel(context, it)
+                            RgbLedManager.onSettingsChanged(context)
+                        },
                     )
+                }
+                if (!chargingByLevel) {
+                    item {
+                        ColorPickerRow(
+                            title = stringResource(R.string.rgb_led_charging_color_title),
+                            colorHex = chargingColor,
+                            enabled = supported && enabled && chargingEnabled,
+                            onClick = { colorDialogTarget = ColorTarget.CHARGING },
+                        )
+                    }
                 }
                 item {
                     ExpressiveSwitchRow(
