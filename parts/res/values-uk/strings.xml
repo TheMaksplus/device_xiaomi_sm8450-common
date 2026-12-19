@@ -55,11 +55,11 @@
     <string name="gamekey_long_press">Довге утримання</string>
     <string name="gamekey_custom_app_title">Обраний додаток</string>
     <string name="gamekey_custom_app_unset">Не обрано</string>
-    <string name="gamekey_group_games">Повзунки та ігри</string>
-    <string name="gamekey_slider_action_title">Дія при висуванні повзунка</string>
-    <string name="gamekey_custom_games_title">Додаткові ігри (прямий проброс)</string>
-    <string name="gamekey_custom_games_summary_empty">Автовизначення через Game Space і категорію ігор</string>
-    <string name="gamekey_custom_games_summary_count">Обрано додатково: %1$d</string>
+    <string name="gamekey_group_sliders">Повзунки тригерів</string>
+    <string name="gamekey_slider_left_title">Висування лівого повзунка (L)</string>
+    <string name="gamekey_slider_right_title">Висування правого повзунка (R)</string>
+    <string name="gamekey_slider_left_app_title">Додаток (лівий повзунок)</string>
+    <string name="gamekey_slider_right_app_title">Додаток (правий повзунок)</string>
     <string name="gamekey_pick_action">Оберіть дію</string>
     <string name="gamekey_action_none">Немає дії</string>
     <string name="gamekey_action_torch">Ліхтарик</string>
@@ -71,8 +71,10 @@
     <string name="gamekey_action_media_prev">Попередній трек</string>
     <string name="gamekey_action_mute_toggle">Звук / Вібро / Тиша</string>
     <string name="gamekey_action_dnd_toggle">Не турбувати</string>
+    <string name="gamekey_action_rotation_toggle">Автоповорот екрана</string>
+    <string name="gamekey_action_lock_screen">Заблокувати екран</string>
     <string name="gamekey_action_gamespace">Відкрити Game Space</string>
     <string name="gamekey_action_launch_app">Запустити додаток</string>
-    <string name="gamekey_footer">В іграх тригери автоматично передаються в Game Space. Відкрий бокову панель Game Space у грі та налаштуй точки дотику для тригерів L і R через Key Mapper (підтримується одночасний мультитач).</string>
+    <string name="gamekey_footer">В іграх тригери автоматично передаються в Game Space. Додати будь-яку гру можна прямо в Game Space, а потім у боковій панелі призначити точки дотику для L і R через Key Mapper (підтримується одночасний мультитач).</string>
 
 </resources>

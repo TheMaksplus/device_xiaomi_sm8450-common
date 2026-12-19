@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -48,8 +47,22 @@ import org.lineageos.settings.ui.ExpressiveScreen
 import org.lineageos.settings.ui.ExpressiveSwitchRow
 import org.lineageos.settings.ui.ExpressiveTextButton
 
-private enum class ActionSlot { LEFT_SINGLE, LEFT_LONG, RIGHT_SINGLE, RIGHT_LONG, SLIDER }
-private enum class AppPickSlot { LEFT_APP, RIGHT_APP }
+private enum class ActionSlot {
+    LEFT_SINGLE,
+    LEFT_LONG,
+    RIGHT_SINGLE,
+    RIGHT_LONG,
+    SLIDER_LEFT,
+    SLIDER_RIGHT,
+}
+
+private enum class AppPickSlot {
+    LEFT_APP,
+    RIGHT_APP,
+    SLIDER_LEFT_APP,
+    SLIDER_RIGHT_APP,
+}
+
 private data class InstalledApp(val packageName: String, val label: String)
 
 @Composable
@@ -70,16 +83,23 @@ fun GameKeyScreen(onBack: () -> Unit) {
     var rightLong by remember {
         mutableStateOf(GameKeyPrefs.getAction(context, GameKeyPrefs.KEY_RIGHT_LONG, GameKeyPrefs.ACTION_CAMERA))
     }
-    var sliderAction by remember {
-        mutableStateOf(GameKeyPrefs.getAction(context, GameKeyPrefs.KEY_SLIDER_ACTION, GameKeyPrefs.ACTION_NONE))
-    }
     var leftApp by remember { mutableStateOf(GameKeyPrefs.getAppPackage(context, GameKeyPrefs.KEY_LEFT_APP)) }
     var rightApp by remember { mutableStateOf(GameKeyPrefs.getAppPackage(context, GameKeyPrefs.KEY_RIGHT_APP)) }
-    var customGames by remember { mutableStateOf(GameKeyPrefs.getCustomGames(context)) }
+    var sliderLeftAction by remember {
+        mutableStateOf(GameKeyPrefs.getAction(context, GameKeyPrefs.KEY_SLIDER_LEFT_ACTION, GameKeyPrefs.ACTION_NONE))
+    }
+    var sliderRightAction by remember {
+        mutableStateOf(GameKeyPrefs.getAction(context, GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION, GameKeyPrefs.ACTION_NONE))
+    }
+    var sliderLeftApp by remember {
+        mutableStateOf(GameKeyPrefs.getAppPackage(context, GameKeyPrefs.KEY_SLIDER_LEFT_APP))
+    }
+    var sliderRightApp by remember {
+        mutableStateOf(GameKeyPrefs.getAppPackage(context, GameKeyPrefs.KEY_SLIDER_RIGHT_APP))
+    }
 
     var activeActionSlot by remember { mutableStateOf<ActionSlot?>(null) }
     var activeAppSlot by remember { mutableStateOf<AppPickSlot?>(null) }
-    var showCustomGamesDialog by remember { mutableStateOf(false) }
 
     ExpressiveScaffold(
         title = stringResource(R.string.gamekey_title),
@@ -171,27 +191,42 @@ fun GameKeyScreen(onBack: () -> Unit) {
                 }
             }
 
-            ExpressiveGroup(title = stringResource(R.string.gamekey_group_games)) {
+            ExpressiveGroup(title = stringResource(R.string.gamekey_group_sliders)) {
                 item {
                     ExpressiveRow(
-                        title = stringResource(R.string.gamekey_slider_action_title),
-                        summary = actionLabel(context, sliderAction),
+                        title = stringResource(R.string.gamekey_slider_left_title),
+                        summary = actionLabel(context, sliderLeftAction),
                         enabled = enabled,
-                        onClick = { activeActionSlot = ActionSlot.SLIDER },
+                        onClick = { activeActionSlot = ActionSlot.SLIDER_LEFT },
                     )
                 }
+                if (sliderLeftAction == GameKeyPrefs.ACTION_LAUNCH_APP) {
+                    item {
+                        ExpressiveRow(
+                            title = stringResource(R.string.gamekey_slider_left_app_title),
+                            summary = resolveAppLabel(context, sliderLeftApp),
+                            enabled = enabled,
+                            onClick = { activeAppSlot = AppPickSlot.SLIDER_LEFT_APP },
+                        )
+                    }
+                }
                 item {
-                    val count = customGames.size
                     ExpressiveRow(
-                        title = stringResource(R.string.gamekey_custom_games_title),
-                        summary = if (count == 0) {
-                            stringResource(R.string.gamekey_custom_games_summary_empty)
-                        } else {
-                            stringResource(R.string.gamekey_custom_games_summary_count, count)
-                        },
+                        title = stringResource(R.string.gamekey_slider_right_title),
+                        summary = actionLabel(context, sliderRightAction),
                         enabled = enabled,
-                        onClick = { showCustomGamesDialog = true },
+                        onClick = { activeActionSlot = ActionSlot.SLIDER_RIGHT },
                     )
+                }
+                if (sliderRightAction == GameKeyPrefs.ACTION_LAUNCH_APP) {
+                    item {
+                        ExpressiveRow(
+                            title = stringResource(R.string.gamekey_slider_right_app_title),
+                            summary = resolveAppLabel(context, sliderRightApp),
+                            enabled = enabled,
+                            onClick = { activeAppSlot = AppPickSlot.SLIDER_RIGHT_APP },
+                        )
+                    }
                 }
             }
 
@@ -201,14 +236,18 @@ fun GameKeyScreen(onBack: () -> Unit) {
 
     val slot = activeActionSlot
     if (slot != null) {
-        val options = if (slot == ActionSlot.SLIDER) GameKeyPrefs.SLIDER_ACTIONS
-        else GameKeyPrefs.ALL_TRIGGER_ACTIONS
+        val options = if (slot == ActionSlot.SLIDER_LEFT || slot == ActionSlot.SLIDER_RIGHT) {
+            GameKeyPrefs.SLIDER_ACTIONS
+        } else {
+            GameKeyPrefs.ALL_TRIGGER_ACTIONS
+        }
         val current = when (slot) {
             ActionSlot.LEFT_SINGLE -> leftSingle
             ActionSlot.LEFT_LONG -> leftLong
             ActionSlot.RIGHT_SINGLE -> rightSingle
             ActionSlot.RIGHT_LONG -> rightLong
-            ActionSlot.SLIDER -> sliderAction
+            ActionSlot.SLIDER_LEFT -> sliderLeftAction
+            ActionSlot.SLIDER_RIGHT -> sliderRightAction
         }
         ActionPickerDialog(
             title = stringResource(R.string.gamekey_pick_action),
@@ -232,9 +271,13 @@ fun GameKeyScreen(onBack: () -> Unit) {
                         rightLong = chosen
                         GameKeyPrefs.setAction(context, GameKeyPrefs.KEY_RIGHT_LONG, chosen)
                     }
-                    ActionSlot.SLIDER -> {
-                        sliderAction = chosen
-                        GameKeyPrefs.setAction(context, GameKeyPrefs.KEY_SLIDER_ACTION, chosen)
+                    ActionSlot.SLIDER_LEFT -> {
+                        sliderLeftAction = chosen
+                        GameKeyPrefs.setAction(context, GameKeyPrefs.KEY_SLIDER_LEFT_ACTION, chosen)
+                    }
+                    ActionSlot.SLIDER_RIGHT -> {
+                        sliderRightAction = chosen
+                        GameKeyPrefs.setAction(context, GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION, chosen)
                     }
                 }
                 activeActionSlot = null
@@ -257,23 +300,18 @@ fun GameKeyScreen(onBack: () -> Unit) {
                         rightApp = pkg
                         GameKeyPrefs.setAppPackage(context, GameKeyPrefs.KEY_RIGHT_APP, pkg)
                     }
+                    AppPickSlot.SLIDER_LEFT_APP -> {
+                        sliderLeftApp = pkg
+                        GameKeyPrefs.setAppPackage(context, GameKeyPrefs.KEY_SLIDER_LEFT_APP, pkg)
+                    }
+                    AppPickSlot.SLIDER_RIGHT_APP -> {
+                        sliderRightApp = pkg
+                        GameKeyPrefs.setAppPackage(context, GameKeyPrefs.KEY_SLIDER_RIGHT_APP, pkg)
+                    }
                 }
                 activeAppSlot = null
             },
             onDismiss = { activeAppSlot = null },
-        )
-    }
-
-    if (showCustomGamesDialog) {
-        MultiAppPickerDialog(
-            title = stringResource(R.string.gamekey_custom_games_title),
-            selected = customGames,
-            onSave = { updated ->
-                customGames = updated
-                GameKeyPrefs.setCustomGames(context, updated)
-                showCustomGamesDialog = false
-            },
-            onDismiss = { showCustomGamesDialog = false },
         )
     }
 }
@@ -289,6 +327,8 @@ private fun actionLabel(context: Context, action: String): String {
         GameKeyPrefs.ACTION_MEDIA_PREV -> R.string.gamekey_action_media_prev
         GameKeyPrefs.ACTION_MUTE_TOGGLE -> R.string.gamekey_action_mute_toggle
         GameKeyPrefs.ACTION_DND_TOGGLE -> R.string.gamekey_action_dnd_toggle
+        GameKeyPrefs.ACTION_ROTATION_TOGGLE -> R.string.gamekey_action_rotation_toggle
+        GameKeyPrefs.ACTION_LOCK_SCREEN -> R.string.gamekey_action_lock_screen
         GameKeyPrefs.ACTION_BYPASS_CHARGE -> R.string.bypass_charge_title
         GameKeyPrefs.ACTION_LAUNCH_GAMESPACE -> R.string.gamekey_action_gamespace
         GameKeyPrefs.ACTION_LAUNCH_APP -> R.string.gamekey_action_launch_app
@@ -398,90 +438,6 @@ private fun SingleAppPickerDialog(
         confirmButton = {
             ExpressiveTextButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
-            }
-        },
-    )
-}
-
-@Composable
-private fun MultiAppPickerDialog(
-    title: String,
-    selected: Set<String>,
-    onSave: (Set<String>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
-    var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
-    var current by remember { mutableStateOf(selected) }
-
-    LaunchedEffect(Unit) {
-        apps = withContext(Dispatchers.IO) {
-            loadLaunchableApps(context).sortedWith(
-                compareByDescending<InstalledApp> { selected.contains(it.packageName) }
-                    .thenBy { it.label.lowercase() }
-            )
-        }
-    }
-
-    val filtered = remember(apps, query) {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) apps
-        else apps.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
-    }
-
-    ExpressiveDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.rgb_led_search_apps)) },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                    items(filtered, key = { it.packageName }) { app ->
-                        val checked = current.contains(app.packageName)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    current = if (checked) current - app.packageName else current + app.packageName
-                                }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = checked,
-                                onCheckedChange = {
-                                    current = if (it) current + app.packageName else current - app.packageName
-                                },
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    text = app.packageName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        dismissButton = {
-            ExpressiveTextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        },
-        confirmButton = {
-            ExpressiveTextButton(onClick = { onSave(current) }) {
-                Text(stringResource(android.R.string.ok))
             }
         },
     )

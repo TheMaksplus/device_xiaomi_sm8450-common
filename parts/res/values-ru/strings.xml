@@ -130,11 +130,11 @@
     <string name="gamekey_long_press">Долгое удержание</string>
     <string name="gamekey_custom_app_title">Выбранное приложение</string>
     <string name="gamekey_custom_app_unset">Не выбрано</string>
-    <string name="gamekey_group_games">Ползунки и игры</string>
-    <string name="gamekey_slider_action_title">Действие при выдвижении ползунка</string>
-    <string name="gamekey_custom_games_title">Дополнительные игры (прямой проброс)</string>
-    <string name="gamekey_custom_games_summary_empty">Автоопределение через Game Space и категорию игр</string>
-    <string name="gamekey_custom_games_summary_count">Выбрано дополнительно: %1$d</string>
+    <string name="gamekey_group_sliders">Ползунки триггеров</string>
+    <string name="gamekey_slider_left_title">Выдвижение левого ползунка (L)</string>
+    <string name="gamekey_slider_right_title">Выдвижение правого ползунка (R)</string>
+    <string name="gamekey_slider_left_app_title">Приложение (левый ползунок)</string>
+    <string name="gamekey_slider_right_app_title">Приложение (правый ползунок)</string>
     <string name="gamekey_pick_action">Выберите действие</string>
     <string name="gamekey_action_none">Нет действия</string>
     <string name="gamekey_action_torch">Фонарик</string>
@@ -146,8 +146,10 @@
     <string name="gamekey_action_media_prev">Предыдущий трек</string>
     <string name="gamekey_action_mute_toggle">Звук / Вибро / Тишина</string>
     <string name="gamekey_action_dnd_toggle">Не беспокоить</string>
+    <string name="gamekey_action_rotation_toggle">Автоповорот экрана</string>
+    <string name="gamekey_action_lock_screen">Заблокировать экран</string>
     <string name="gamekey_action_gamespace">Открыть Game Space</string>
     <string name="gamekey_action_launch_app">Запустить приложение</string>
-    <string name="gamekey_footer">В играх триггеры автоматически передаются в Game Space. Открой боковую панель Game Space в игре и назначь точки касания для триггеров L и R через Key Mapper (поддерживается одновременный мультитач).</string>
+    <string name="gamekey_footer">В играх триггеры автоматически передаются в Game Space. Добавить любую игру можно прямо в Game Space, а затем в боковой панели назначить точки касания для L и R через Key Mapper (поддерживается одновременный мультитач).</string>
 
 </resources>

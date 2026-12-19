@@ -159,11 +159,11 @@
     <string name="gamekey_long_press">Long press</string>
     <string name="gamekey_custom_app_title">Selected app</string>
     <string name="gamekey_custom_app_unset">Not selected</string>
-    <string name="gamekey_group_games">Sliders &amp; games</string>
-    <string name="gamekey_slider_action_title">Slider pop-up action</string>
-    <string name="gamekey_custom_games_title">Extra game pass-through apps</string>
-    <string name="gamekey_custom_games_summary_empty">Auto-detected via Game Space and game category</string>
-    <string name="gamekey_custom_games_summary_count">%1$d extra app(s) selected</string>
+    <string name="gamekey_group_sliders">Trigger sliders</string>
+    <string name="gamekey_slider_left_title">Left slider open (L)</string>
+    <string name="gamekey_slider_right_title">Right slider open (R)</string>
+    <string name="gamekey_slider_left_app_title">App for left slider</string>
+    <string name="gamekey_slider_right_app_title">App for right slider</string>
     <string name="gamekey_pick_action">Choose action</string>
     <string name="gamekey_action_none">None</string>
     <string name="gamekey_action_torch">Flashlight</string>
@@ -175,8 +175,10 @@
     <string name="gamekey_action_media_prev">Previous track</string>
     <string name="gamekey_action_mute_toggle">Sound / Vibrate / Silent</string>
     <string name="gamekey_action_dnd_toggle">Do Not Disturb</string>
+    <string name="gamekey_action_rotation_toggle">Auto-rotate screen</string>
+    <string name="gamekey_action_lock_screen">Lock screen</string>
     <string name="gamekey_action_gamespace">Open Game Space</string>
     <string name="gamekey_action_launch_app">Launch app</string>
-    <string name="gamekey_footer">Inside games, triggers automatically pass through to Game Space. Open the Game Space sidebar in any game and use Key Mapper to bind L and R triggers to screen touch points (supports simultaneous multi-touch).</string>
+    <string name="gamekey_footer">Inside games, triggers automatically pass through to Game Space. Add any game directly inside Game Space, then open its sidebar and use Key Mapper to bind L and R triggers to screen touch points (supports simultaneous multi-touch).</string>
 
 </resources>

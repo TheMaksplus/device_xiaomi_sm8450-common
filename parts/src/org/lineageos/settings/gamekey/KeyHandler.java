@@ -46,10 +46,8 @@ import com.android.internal.os.DeviceKeyHandler;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 public class KeyHandler implements DeviceKeyHandler {
     private static final String TAG = "IngresGameKeyHandler";
@@ -115,10 +113,12 @@ public class KeyHandler implements DeviceKeyHandler {
     private volatile String mLeftLong = GameKeyPrefs.ACTION_TORCH;
     private volatile String mRightSingle = GameKeyPrefs.ACTION_NONE;
     private volatile String mRightLong = GameKeyPrefs.ACTION_CAMERA;
-    private volatile String mSliderAction = GameKeyPrefs.ACTION_NONE;
     private volatile String mLeftApp = "";
     private volatile String mRightApp = "";
-    private volatile Set<String> mCustomGames = Collections.emptySet();
+    private volatile String mSliderLeftAction = GameKeyPrefs.ACTION_NONE;
+    private volatile String mSliderRightAction = GameKeyPrefs.ACTION_NONE;
+    private volatile String mSliderLeftApp = "";
+    private volatile String mSliderRightApp = "";
 
     private boolean mLeftLongFired = false;
     private boolean mRightLongFired = false;
@@ -130,7 +130,7 @@ public class KeyHandler implements DeviceKeyHandler {
         String action = mLeftLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
-            executeAction(action, true);
+            executeAction(action, mLeftApp);
         }
     };
 
@@ -139,7 +139,7 @@ public class KeyHandler implements DeviceKeyHandler {
         String action = mRightLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
-            executeAction(action, false);
+            executeAction(action, mRightApp);
         }
     };
 
@@ -197,10 +197,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 GameKeyPrefs.KEY_LEFT_LONG,
                 GameKeyPrefs.KEY_RIGHT_SINGLE,
                 GameKeyPrefs.KEY_RIGHT_LONG,
-                GameKeyPrefs.KEY_SLIDER_ACTION,
                 GameKeyPrefs.KEY_LEFT_APP,
                 GameKeyPrefs.KEY_RIGHT_APP,
-                GameKeyPrefs.KEY_CUSTOM_GAMES,
+                GameKeyPrefs.KEY_SLIDER_LEFT_ACTION,
+                GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION,
+                GameKeyPrefs.KEY_SLIDER_LEFT_APP,
+                GameKeyPrefs.KEY_SLIDER_RIGHT_APP,
             };
             for (String key : keys) {
                 cr.registerContentObserver(Settings.System.getUriFor(key),
@@ -223,19 +225,12 @@ public class KeyHandler implements DeviceKeyHandler {
             mLeftLong = getSetting(GameKeyPrefs.KEY_LEFT_LONG, GameKeyPrefs.ACTION_TORCH);
             mRightSingle = getSetting(GameKeyPrefs.KEY_RIGHT_SINGLE, GameKeyPrefs.ACTION_NONE);
             mRightLong = getSetting(GameKeyPrefs.KEY_RIGHT_LONG, GameKeyPrefs.ACTION_CAMERA);
-            mSliderAction = getSetting(GameKeyPrefs.KEY_SLIDER_ACTION, GameKeyPrefs.ACTION_NONE);
             mLeftApp = getSetting(GameKeyPrefs.KEY_LEFT_APP, "");
             mRightApp = getSetting(GameKeyPrefs.KEY_RIGHT_APP, "");
-            String custom = Settings.System.getStringForUser(
-                    cr, GameKeyPrefs.KEY_CUSTOM_GAMES, UserHandle.USER_CURRENT);
-            Set<String> games = new HashSet<>();
-            if (custom != null && !custom.isEmpty()) {
-                for (String pkg : custom.split(",")) {
-                    String trimmed = pkg.trim();
-                    if (!trimmed.isEmpty()) games.add(trimmed);
-                }
-            }
-            mCustomGames = games;
+            mSliderLeftAction = getSetting(GameKeyPrefs.KEY_SLIDER_LEFT_ACTION, GameKeyPrefs.ACTION_NONE);
+            mSliderRightAction = getSetting(GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION, GameKeyPrefs.ACTION_NONE);
+            mSliderLeftApp = getSetting(GameKeyPrefs.KEY_SLIDER_LEFT_APP, "");
+            mSliderRightApp = getSetting(GameKeyPrefs.KEY_SLIDER_RIGHT_APP, "");
         } catch (Exception e) {
             Log.w(TAG, "refreshPrefs failed: " + e.getMessage());
         }
@@ -366,11 +361,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 if (masterEnabled && !isGameActive()) {
                     boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
                     if (interactive || mAllowScreenOff) {
-                        String sliderAction = mSliderAction;
+                        final boolean isLeftSlider = (keyCode == KeyEvent.KEYCODE_F3);
+                        String sliderAction = isLeftSlider ? mSliderLeftAction : mSliderRightAction;
                         if (!GameKeyPrefs.ACTION_NONE.equals(sliderAction)) {
                             if (!interactive) acquireActionWakeLock(2000L);
                             vibrate(false);
-                            executeAction(sliderAction, keyCode == KeyEvent.KEYCODE_F3);
+                            executeAction(sliderAction, isLeftSlider ? mSliderLeftApp : mSliderRightApp);
                         }
                     }
                 }
@@ -460,7 +456,7 @@ public class KeyHandler implements DeviceKeyHandler {
 
             if (GameKeyPrefs.ACTION_NONE.equals(longAction)) {
                 vibrate(false);
-                executeAction(singleAction, isLeft);
+                executeAction(singleAction, isLeft ? mLeftApp : mRightApp);
             } else {
                 mHandler.postDelayed(
                         isLeft ? mLeftLongRunnable : mRightLongRunnable,
@@ -472,7 +468,7 @@ public class KeyHandler implements DeviceKeyHandler {
                 if (!mLeftLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
-                    executeAction(singleAction, true);
+                    executeAction(singleAction, mLeftApp);
                 }
                 mLeftLongFired = false;
             } else {
@@ -480,7 +476,7 @@ public class KeyHandler implements DeviceKeyHandler {
                 if (!mRightLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
-                    executeAction(singleAction, false);
+                    executeAction(singleAction, mRightApp);
                 }
                 mRightLongFired = false;
             }
@@ -675,8 +671,6 @@ public class KeyHandler implements DeviceKeyHandler {
             String pkg = info.topActivity.getPackageName();
             if (pkg == null) return false;
 
-            if (mCustomGames.contains(pkg)) return true;
-
             ApplicationInfo ai = mContext.getPackageManager().getApplicationInfo(pkg, 0);
             return ai != null && ai.category == ApplicationInfo.CATEGORY_GAME;
         } catch (Exception e) {
@@ -751,7 +745,7 @@ public class KeyHandler implements DeviceKeyHandler {
         }
     }
 
-    private void executeAction(String action, boolean isLeft) {
+    private void executeAction(String action, String customAppPkg) {
         mHandler.post(() -> {
             try {
                 switch (action) {
@@ -782,6 +776,12 @@ public class KeyHandler implements DeviceKeyHandler {
                     case GameKeyPrefs.ACTION_DND_TOGGLE:
                         toggleDnd();
                         break;
+                    case GameKeyPrefs.ACTION_ROTATION_TOGGLE:
+                        toggleAutoRotate();
+                        break;
+                    case GameKeyPrefs.ACTION_LOCK_SCREEN:
+                        lockScreen();
+                        break;
                     case GameKeyPrefs.ACTION_BYPASS_CHARGE:
                         Intent bypass = new Intent(ACTION_TOGGLE_BYPASS_CHARGE);
                         bypass.setPackage(PARTS_PACKAGE);
@@ -793,9 +793,8 @@ public class KeyHandler implements DeviceKeyHandler {
                         break;
                     case GameKeyPrefs.ACTION_LAUNCH_APP:
                         wakeScreenIfNeeded();
-                        String pkg = isLeft ? mLeftApp : mRightApp;
-                        if (!pkg.isEmpty()) {
-                            launchPackage(pkg);
+                        if (customAppPkg != null && !customAppPkg.isEmpty()) {
+                            launchPackage(customAppPkg);
                         }
                         break;
                     default:
@@ -965,6 +964,24 @@ public class KeyHandler implements DeviceKeyHandler {
             mNotificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         } else {
             mNotificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        }
+    }
+
+    private void toggleAutoRotate() {
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            int cur = Settings.System.getIntForUser(
+                    cr, Settings.System.ACCELEROMETER_ROTATION, 0, UserHandle.USER_CURRENT);
+            Settings.System.putIntForUser(
+                    cr, Settings.System.ACCELEROMETER_ROTATION, cur == 0 ? 1 : 0, UserHandle.USER_CURRENT);
+        } catch (Exception e) {
+            Log.w(TAG, "toggleAutoRotate failed: " + e.getMessage());
+        }
+    }
+
+    private void lockScreen() {
+        if (mPowerManager != null && mPowerManager.isInteractive()) {
+            mPowerManager.goToSleep(SystemClock.uptimeMillis());
         }
     }
 }
