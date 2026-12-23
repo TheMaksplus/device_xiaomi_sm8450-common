@@ -21,6 +21,15 @@ object GameKeyPrefs {
     const val KEY_SLIDER_RIGHT_ACTION = "ingres_gk_slider_right_action"
     const val KEY_SLIDER_LEFT_APP = "ingres_gk_slider_left_app"
     const val KEY_SLIDER_RIGHT_APP = "ingres_gk_slider_right_app"
+    const val KEY_SLIDER_LEFT_REVERSE = "ingres_gk_slider_left_reverse"
+    const val KEY_SLIDER_RIGHT_REVERSE = "ingres_gk_slider_right_reverse"
+    const val KEY_SLIDER_LEFT_SLEEP_ON_CLOSE = "ingres_gk_slider_left_sleep_on_close"
+    const val KEY_SLIDER_RIGHT_SLEEP_ON_CLOSE = "ingres_gk_slider_right_sleep_on_close"
+    const val KEY_SLIDER_LEFT_MUTE_MODE = "ingres_gk_slider_left_mute_mode"
+    const val KEY_SLIDER_RIGHT_MUTE_MODE = "ingres_gk_slider_right_mute_mode"
+
+    const val MUTE_MODE_SILENT = "SILENT"
+    const val MUTE_MODE_VIBRATE = "VIBRATE"
 
     const val ACTION_NONE = "NONE"
     const val ACTION_TORCH = "TORCH"
@@ -58,6 +67,30 @@ object GameKeyPrefs {
 
     val SLIDER_ACTIONS = ALL_TRIGGER_ACTIONS
 
+    @JvmStatic
+    fun supportsReverseClose(action: String?): Boolean = when (action) {
+        ACTION_TORCH,
+        ACTION_WALLET,
+        ACTION_CAMERA,
+        ACTION_MEDIA_PLAY_PAUSE,
+        ACTION_MUTE_TOGGLE,
+        ACTION_DND_TOGGLE,
+        ACTION_ROTATION_TOGGLE,
+        ACTION_BYPASS_CHARGE,
+        ACTION_LAUNCH_GAMESPACE,
+        ACTION_LAUNCH_APP -> true
+        else -> false
+    }
+
+    @JvmStatic
+    fun isAppLaunchAction(action: String?): Boolean = when (action) {
+        ACTION_WALLET,
+        ACTION_CAMERA,
+        ACTION_LAUNCH_GAMESPACE,
+        ACTION_LAUNCH_APP -> true
+        else -> false
+    }
+
     fun isEnabled(context: Context): Boolean =
         Settings.System.getInt(context.contentResolver, KEY_ENABLED, 1) == 1
 
@@ -84,5 +117,26 @@ object GameKeyPrefs {
 
     fun setAppPackage(context: Context, key: String, pkg: String) {
         Settings.System.putString(context.contentResolver, key, pkg)
+    }
+
+    fun isSliderReverseEnabled(context: Context, key: String): Boolean =
+        Settings.System.getInt(context.contentResolver, key, 0) == 1
+
+    fun setSliderReverseEnabled(context: Context, key: String, enabled: Boolean) {
+        Settings.System.putInt(context.contentResolver, key, if (enabled) 1 else 0)
+    }
+
+    fun isSliderSleepOnClose(context: Context, key: String): Boolean =
+        Settings.System.getInt(context.contentResolver, key, 0) == 1
+
+    fun setSliderSleepOnClose(context: Context, key: String, enabled: Boolean) {
+        Settings.System.putInt(context.contentResolver, key, if (enabled) 1 else 0)
+    }
+
+    fun getSliderMuteMode(context: Context, key: String): String =
+        Settings.System.getString(context.contentResolver, key) ?: MUTE_MODE_SILENT
+
+    fun setSliderMuteMode(context: Context, key: String, mode: String) {
+        Settings.System.putString(context.contentResolver, key, mode)
     }
 }

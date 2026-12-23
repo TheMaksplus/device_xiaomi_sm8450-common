@@ -119,6 +119,18 @@ public class KeyHandler implements DeviceKeyHandler {
     private volatile String mSliderRightAction = GameKeyPrefs.ACTION_NONE;
     private volatile String mSliderLeftApp = "";
     private volatile String mSliderRightApp = "";
+    private volatile boolean mSliderLeftReverse = false;
+    private volatile boolean mSliderRightReverse = false;
+    private volatile boolean mSliderLeftSleepOnClose = false;
+    private volatile boolean mSliderRightSleepOnClose = false;
+    private volatile String mSliderLeftMuteMode = GameKeyPrefs.MUTE_MODE_SILENT;
+    private volatile String mSliderRightMuteMode = GameKeyPrefs.MUTE_MODE_SILENT;
+
+    private final boolean[] mSliderActiveByUs = new boolean[]{false, false};
+    private final String[] mSliderActiveAction = new String[]{null, null};
+    private final String[] mSliderLaunchedPkg = new String[]{null, null};
+    private final boolean[] mSliderWasScreenOff = new boolean[]{false, false};
+    private final int[] mSliderPrevRinger = new int[]{-1, -1};
 
     private boolean mLeftLongFired = false;
     private boolean mRightLongFired = false;
@@ -203,6 +215,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION,
                 GameKeyPrefs.KEY_SLIDER_LEFT_APP,
                 GameKeyPrefs.KEY_SLIDER_RIGHT_APP,
+                GameKeyPrefs.KEY_SLIDER_LEFT_REVERSE,
+                GameKeyPrefs.KEY_SLIDER_RIGHT_REVERSE,
+                GameKeyPrefs.KEY_SLIDER_LEFT_SLEEP_ON_CLOSE,
+                GameKeyPrefs.KEY_SLIDER_RIGHT_SLEEP_ON_CLOSE,
+                GameKeyPrefs.KEY_SLIDER_LEFT_MUTE_MODE,
+                GameKeyPrefs.KEY_SLIDER_RIGHT_MUTE_MODE,
             };
             for (String key : keys) {
                 cr.registerContentObserver(Settings.System.getUriFor(key),
@@ -231,6 +249,18 @@ public class KeyHandler implements DeviceKeyHandler {
             mSliderRightAction = getSetting(GameKeyPrefs.KEY_SLIDER_RIGHT_ACTION, GameKeyPrefs.ACTION_NONE);
             mSliderLeftApp = getSetting(GameKeyPrefs.KEY_SLIDER_LEFT_APP, "");
             mSliderRightApp = getSetting(GameKeyPrefs.KEY_SLIDER_RIGHT_APP, "");
+            mSliderLeftReverse = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_SLIDER_LEFT_REVERSE, 0, UserHandle.USER_CURRENT) == 1;
+            mSliderRightReverse = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_SLIDER_RIGHT_REVERSE, 0, UserHandle.USER_CURRENT) == 1;
+            mSliderLeftSleepOnClose = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_SLIDER_LEFT_SLEEP_ON_CLOSE, 0, UserHandle.USER_CURRENT) == 1;
+            mSliderRightSleepOnClose = Settings.System.getIntForUser(
+                    cr, GameKeyPrefs.KEY_SLIDER_RIGHT_SLEEP_ON_CLOSE, 0, UserHandle.USER_CURRENT) == 1;
+            mSliderLeftMuteMode = getSetting(
+                    GameKeyPrefs.KEY_SLIDER_LEFT_MUTE_MODE, GameKeyPrefs.MUTE_MODE_SILENT);
+            mSliderRightMuteMode = getSetting(
+                    GameKeyPrefs.KEY_SLIDER_RIGHT_MUTE_MODE, GameKeyPrefs.MUTE_MODE_SILENT);
         } catch (Exception e) {
             Log.w(TAG, "refreshPrefs failed: " + e.getMessage());
         }
@@ -249,16 +279,11 @@ public class KeyHandler implements DeviceKeyHandler {
                         && Boolean.TRUE.equals(hasFlash)) {
                     Integer maxLvl = c.get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL);
                     int lvl = (maxLvl != null && maxLvl > 1) ? maxLvl : 1;
-                    // Match SystemUI FlashlightControllerImpl by preferring the logical multi-camera
-                    if (!c.getPhysicalCameraIds().isEmpty()) {
-                        mRearCameraId = id;
-                        mMaxTorchLevel = lvl;
-                        break;
-                    }
-                    if (fallbackId == null) {
-                        fallbackId = id;
-                        fallbackMaxLvl = lvl;
-                    }
+                    // Use first back-facing flash camera (physical camera 0 on QTI CamX HAL),
+                    // matching SystemUI FlashlightControllerImpl & FlashlightRepository.
+                    mRearCameraId = id;
+                    mMaxTorchLevel = lvl;
+                    break;
                 }
             }
             if (mRearCameraId == null && fallbackId != null) {
@@ -355,19 +380,45 @@ public class KeyHandler implements DeviceKeyHandler {
         // Hall sensor slider events (F3/F5 = open, F4/F6 = close)
         if (keyCode == KeyEvent.KEYCODE_F3 || keyCode == KeyEvent.KEYCODE_F5
                 || keyCode == KeyEvent.KEYCODE_F4 || keyCode == KeyEvent.KEYCODE_F6) {
-            if ((keyCode == KeyEvent.KEYCODE_F3 || keyCode == KeyEvent.KEYCODE_F5)
-                    && action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                notifySliderOpened();
-                if (masterEnabled && !isGameActive()) {
-                    boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
-                    if (interactive || mAllowScreenOff) {
-                        final boolean isLeftSlider = (keyCode == KeyEvent.KEYCODE_F3);
-                        String sliderAction = isLeftSlider ? mSliderLeftAction : mSliderRightAction;
-                        if (!GameKeyPrefs.ACTION_NONE.equals(sliderAction)) {
-                            if (!interactive) acquireActionWakeLock(2000L);
-                            vibrate(false);
-                            executeAction(sliderAction, isLeftSlider ? mSliderLeftApp : mSliderRightApp);
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                final boolean isOpen = (keyCode == KeyEvent.KEYCODE_F3 || keyCode == KeyEvent.KEYCODE_F5);
+                final boolean isLeftSlider = (keyCode == KeyEvent.KEYCODE_F3 || keyCode == KeyEvent.KEYCODE_F4);
+                final int idx = isLeftSlider ? 0 : 1;
+                if (isOpen) {
+                    notifySliderOpened();
+                    if (masterEnabled && !isGameActive()) {
+                        boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
+                        if (interactive || mAllowScreenOff) {
+                            String sliderAction = isLeftSlider ? mSliderLeftAction : mSliderRightAction;
+                            String sliderApp = isLeftSlider ? mSliderLeftApp : mSliderRightApp;
+                            boolean reverse = isLeftSlider ? mSliderLeftReverse : mSliderRightReverse;
+                            if (!GameKeyPrefs.ACTION_NONE.equals(sliderAction)) {
+                                if (!interactive) acquireActionWakeLock(2000L);
+                                vibrate(false);
+                                if (reverse && GameKeyPrefs.supportsReverseClose(sliderAction)) {
+                                    executeSliderOpenReverse(idx, sliderAction, sliderApp,
+                                            isLeftSlider ? mSliderLeftMuteMode : mSliderRightMuteMode,
+                                            !interactive);
+                                } else {
+                                    mSliderActiveByUs[idx] = false;
+                                    executeAction(sliderAction, sliderApp);
+                                }
+                            }
                         }
+                    }
+                } else {
+                    // Slider closed (F4 = left, F6 = right)
+                    if (!masterEnabled || isGameActive()) {
+                        mSliderActiveByUs[idx] = false;
+                        return null;
+                    }
+                    boolean reverse = isLeftSlider ? mSliderLeftReverse : mSliderRightReverse;
+                    if (reverse && mSliderActiveByUs[idx]) {
+                        boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
+                        boolean sleepOnClose = isLeftSlider
+                                ? mSliderLeftSleepOnClose : mSliderRightSleepOnClose;
+                        if (!interactive) acquireActionWakeLock(1500L);
+                        executeSliderCloseReverse(idx, sleepOnClose);
                     }
                 }
             }
@@ -976,6 +1027,191 @@ public class KeyHandler implements DeviceKeyHandler {
                     cr, Settings.System.ACCELEROMETER_ROTATION, cur == 0 ? 1 : 0, UserHandle.USER_CURRENT);
         } catch (Exception e) {
             Log.w(TAG, "toggleAutoRotate failed: " + e.getMessage());
+        }
+    }
+
+    private void executeSliderOpenReverse(int idx, String action, String customAppPkg,
+            String muteMode, boolean wasScreenOff) {
+        mSliderActiveByUs[idx] = true;
+        mSliderActiveAction[idx] = action;
+        mSliderLaunchedPkg[idx] = null;
+        mSliderWasScreenOff[idx] = wasScreenOff;
+        mSliderPrevRinger[idx] = -1;
+
+        mHandler.post(() -> {
+            try {
+                switch (action) {
+                    case GameKeyPrefs.ACTION_TORCH:
+                        if (!mTorchEnabled) applyTorchState(true);
+                        break;
+                    case GameKeyPrefs.ACTION_DND_TOGGLE:
+                        setDndEnabled(true);
+                        break;
+                    case GameKeyPrefs.ACTION_ROTATION_TOGGLE:
+                        setAutoRotateEnabled(true);
+                        break;
+                    case GameKeyPrefs.ACTION_BYPASS_CHARGE:
+                        sendBypassChargeSet(true);
+                        break;
+                    case GameKeyPrefs.ACTION_MUTE_TOGGLE:
+                        if (mAudioManager != null) {
+                            mSliderPrevRinger[idx] = mAudioManager.getRingerMode();
+                            int target = GameKeyPrefs.MUTE_MODE_VIBRATE.equals(muteMode)
+                                    ? AudioManager.RINGER_MODE_VIBRATE
+                                    : AudioManager.RINGER_MODE_SILENT;
+                            mAudioManager.setRingerMode(target);
+                        }
+                        break;
+                    case GameKeyPrefs.ACTION_MEDIA_PLAY_PAUSE:
+                        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                        break;
+                    case GameKeyPrefs.ACTION_CAMERA:
+                        mSliderLaunchedPkg[idx] = "com.android.camera";
+                        launchCamera();
+                        break;
+                    case GameKeyPrefs.ACTION_WALLET:
+                        mSliderLaunchedPkg[idx] = WALLET_PACKAGE;
+                        launchWallet();
+                        break;
+                    case GameKeyPrefs.ACTION_LAUNCH_GAMESPACE:
+                        mSliderLaunchedPkg[idx] = GAMESPACE_PACKAGE;
+                        wakeScreenIfNeeded();
+                        launchPackage(GAMESPACE_PACKAGE);
+                        break;
+                    case GameKeyPrefs.ACTION_LAUNCH_APP:
+                        if (customAppPkg != null && !customAppPkg.isEmpty()) {
+                            mSliderLaunchedPkg[idx] = customAppPkg;
+                            wakeScreenIfNeeded();
+                            launchPackage(customAppPkg);
+                        } else {
+                            mSliderActiveByUs[idx] = false;
+                        }
+                        break;
+                    default:
+                        mSliderActiveByUs[idx] = false;
+                        break;
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "executeSliderOpenReverse(" + action + ") failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private void executeSliderCloseReverse(int idx, boolean sleepOnClose) {
+        final String action = mSliderActiveAction[idx];
+        final String launchedPkg = mSliderLaunchedPkg[idx];
+        final boolean wasScreenOff = mSliderWasScreenOff[idx];
+        final int prevRinger = mSliderPrevRinger[idx];
+
+        mSliderActiveByUs[idx] = false;
+        mSliderActiveAction[idx] = null;
+        mSliderLaunchedPkg[idx] = null;
+        mSliderWasScreenOff[idx] = false;
+        mSliderPrevRinger[idx] = -1;
+
+        if (action == null) return;
+
+        mHandler.post(() -> {
+            try {
+                switch (action) {
+                    case GameKeyPrefs.ACTION_TORCH:
+                        if (mTorchEnabled) applyTorchState(false);
+                        break;
+                    case GameKeyPrefs.ACTION_DND_TOGGLE:
+                        setDndEnabled(false);
+                        break;
+                    case GameKeyPrefs.ACTION_ROTATION_TOGGLE:
+                        setAutoRotateEnabled(false);
+                        break;
+                    case GameKeyPrefs.ACTION_BYPASS_CHARGE:
+                        sendBypassChargeSet(false);
+                        break;
+                    case GameKeyPrefs.ACTION_MUTE_TOGGLE:
+                        if (mAudioManager != null && prevRinger >= 0) {
+                            mAudioManager.setRingerMode(prevRinger);
+                        }
+                        break;
+                    case GameKeyPrefs.ACTION_MEDIA_PLAY_PAUSE:
+                        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                        break;
+                    case GameKeyPrefs.ACTION_CAMERA:
+                    case GameKeyPrefs.ACTION_WALLET:
+                    case GameKeyPrefs.ACTION_LAUNCH_GAMESPACE:
+                    case GameKeyPrefs.ACTION_LAUNCH_APP:
+                        closeLaunchedAppIfForeground(action, launchedPkg, wasScreenOff, sleepOnClose);
+                        break;
+                    default:
+                        break;
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "executeSliderCloseReverse(" + action + ") failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private String getTopForegroundPackage() {
+        try {
+            java.util.List<android.app.ActivityManager.RunningTaskInfo> tasks =
+                    ActivityTaskManager.getService().getTasks(1, false, false, Display.DEFAULT_DISPLAY);
+            if (tasks != null && !tasks.isEmpty() && tasks.get(0).topActivity != null) {
+                return tasks.get(0).topActivity.getPackageName();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "getTopForegroundPackage failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    private void closeLaunchedAppIfForeground(String action, String launchedPkg,
+            boolean wasScreenOff, boolean sleepOnClose) {
+        String topPkg = getTopForegroundPackage();
+        boolean matches = false;
+        if (launchedPkg != null && launchedPkg.equals(topPkg)) {
+            matches = true;
+        } else if (GameKeyPrefs.ACTION_WALLET.equals(action)
+                && ("com.google.android.gms".equals(topPkg)
+                    || "com.android.systemui".equals(topPkg))) {
+            matches = true;
+        } else if (GameKeyPrefs.ACTION_CAMERA.equals(action)
+                && topPkg != null && topPkg.contains("camera")) {
+            matches = true;
+        }
+        if (!matches) {
+            return;
+        }
+        if (wasScreenOff && sleepOnClose) {
+            lockScreen();
+            return;
+        }
+        Intent home = new Intent(Intent.ACTION_MAIN);
+        home.addCategory(Intent.CATEGORY_HOME);
+        home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        mContext.startActivityAsUser(home, UserHandle.CURRENT);
+    }
+
+    private void sendBypassChargeSet(boolean enable) {
+        Intent bp = new Intent(GameKeyActionReceiver.ACTION_SET_BYPASS_CHARGE);
+        bp.setPackage(PARTS_PACKAGE);
+        bp.putExtra(GameKeyActionReceiver.EXTRA_ENABLE, enable);
+        mContext.sendBroadcastAsUser(bp, UserHandle.CURRENT);
+    }
+
+    private void setDndEnabled(boolean enable) {
+        if (mNotificationManager == null) return;
+        mNotificationManager.setInterruptionFilter(enable
+                ? NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                : NotificationManager.INTERRUPTION_FILTER_ALL);
+    }
+
+    private void setAutoRotateEnabled(boolean enable) {
+        try {
+            Settings.System.putIntForUser(
+                    mContext.getContentResolver(),
+                    Settings.System.ACCELEROMETER_ROTATION,
+                    enable ? 1 : 0,
+                    UserHandle.USER_CURRENT);
+        } catch (Exception e) {
+            Log.w(TAG, "setAutoRotateEnabled failed: " + e.getMessage());
         }
     }
 

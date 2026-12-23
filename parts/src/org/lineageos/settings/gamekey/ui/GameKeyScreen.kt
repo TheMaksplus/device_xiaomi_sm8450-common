@@ -97,6 +97,24 @@ fun GameKeyScreen(onBack: () -> Unit) {
     var sliderRightApp by remember {
         mutableStateOf(GameKeyPrefs.getAppPackage(context, GameKeyPrefs.KEY_SLIDER_RIGHT_APP))
     }
+    var sliderLeftReverse by remember {
+        mutableStateOf(GameKeyPrefs.isSliderReverseEnabled(context, GameKeyPrefs.KEY_SLIDER_LEFT_REVERSE))
+    }
+    var sliderRightReverse by remember {
+        mutableStateOf(GameKeyPrefs.isSliderReverseEnabled(context, GameKeyPrefs.KEY_SLIDER_RIGHT_REVERSE))
+    }
+    var sliderLeftSleepOnClose by remember {
+        mutableStateOf(GameKeyPrefs.isSliderSleepOnClose(context, GameKeyPrefs.KEY_SLIDER_LEFT_SLEEP_ON_CLOSE))
+    }
+    var sliderRightSleepOnClose by remember {
+        mutableStateOf(GameKeyPrefs.isSliderSleepOnClose(context, GameKeyPrefs.KEY_SLIDER_RIGHT_SLEEP_ON_CLOSE))
+    }
+    var sliderLeftMuteMode by remember {
+        mutableStateOf(GameKeyPrefs.getSliderMuteMode(context, GameKeyPrefs.KEY_SLIDER_LEFT_MUTE_MODE))
+    }
+    var sliderRightMuteMode by remember {
+        mutableStateOf(GameKeyPrefs.getSliderMuteMode(context, GameKeyPrefs.KEY_SLIDER_RIGHT_MUTE_MODE))
+    }
 
     var activeActionSlot by remember { mutableStateOf<ActionSlot?>(null) }
     var activeAppSlot by remember { mutableStateOf<AppPickSlot?>(null) }
@@ -210,6 +228,64 @@ fun GameKeyScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+                if (GameKeyPrefs.supportsReverseClose(sliderLeftAction)) {
+                    item {
+                        ExpressiveSwitchRow(
+                            titleText = stringResource(R.string.gamekey_slider_reverse_title),
+                            summaryText = reverseSummary(
+                                context, sliderLeftAction, sliderLeftSleepOnClose, sliderLeftMuteMode
+                            ),
+                            isChecked = sliderLeftReverse,
+                            isEnabled = enabled,
+                            onChange = {
+                                sliderLeftReverse = it
+                                GameKeyPrefs.setSliderReverseEnabled(
+                                    context, GameKeyPrefs.KEY_SLIDER_LEFT_REVERSE, it
+                                )
+                            },
+                        )
+                    }
+                    if (sliderLeftReverse && GameKeyPrefs.isAppLaunchAction(sliderLeftAction)) {
+                        item {
+                            ExpressiveSwitchRow(
+                                titleText = stringResource(R.string.gamekey_slider_sleep_on_close_title),
+                                summaryText = stringResource(
+                                    if (sliderLeftSleepOnClose) R.string.gamekey_slider_sleep_on_close_on
+                                    else R.string.gamekey_slider_sleep_on_close_off
+                                ),
+                                isChecked = sliderLeftSleepOnClose,
+                                isEnabled = enabled,
+                                onChange = {
+                                    sliderLeftSleepOnClose = it
+                                    GameKeyPrefs.setSliderSleepOnClose(
+                                        context, GameKeyPrefs.KEY_SLIDER_LEFT_SLEEP_ON_CLOSE, it
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (sliderLeftReverse && sliderLeftAction == GameKeyPrefs.ACTION_MUTE_TOGGLE) {
+                        item {
+                            ExpressiveRow(
+                                title = stringResource(R.string.gamekey_slider_mute_mode_title),
+                                summary = stringResource(
+                                    if (sliderLeftMuteMode == GameKeyPrefs.MUTE_MODE_VIBRATE)
+                                        R.string.gamekey_slider_mute_mode_vibrate
+                                    else R.string.gamekey_slider_mute_mode_silent
+                                ),
+                                enabled = enabled,
+                                onClick = {
+                                    val next = if (sliderLeftMuteMode == GameKeyPrefs.MUTE_MODE_VIBRATE)
+                                        GameKeyPrefs.MUTE_MODE_SILENT else GameKeyPrefs.MUTE_MODE_VIBRATE
+                                    sliderLeftMuteMode = next
+                                    GameKeyPrefs.setSliderMuteMode(
+                                        context, GameKeyPrefs.KEY_SLIDER_LEFT_MUTE_MODE, next
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
                 item {
                     ExpressiveRow(
                         title = stringResource(R.string.gamekey_slider_right_title),
@@ -226,6 +302,64 @@ fun GameKeyScreen(onBack: () -> Unit) {
                             enabled = enabled,
                             onClick = { activeAppSlot = AppPickSlot.SLIDER_RIGHT_APP },
                         )
+                    }
+                }
+                if (GameKeyPrefs.supportsReverseClose(sliderRightAction)) {
+                    item {
+                        ExpressiveSwitchRow(
+                            titleText = stringResource(R.string.gamekey_slider_reverse_title),
+                            summaryText = reverseSummary(
+                                context, sliderRightAction, sliderRightSleepOnClose, sliderRightMuteMode
+                            ),
+                            isChecked = sliderRightReverse,
+                            isEnabled = enabled,
+                            onChange = {
+                                sliderRightReverse = it
+                                GameKeyPrefs.setSliderReverseEnabled(
+                                    context, GameKeyPrefs.KEY_SLIDER_RIGHT_REVERSE, it
+                                )
+                            },
+                        )
+                    }
+                    if (sliderRightReverse && GameKeyPrefs.isAppLaunchAction(sliderRightAction)) {
+                        item {
+                            ExpressiveSwitchRow(
+                                titleText = stringResource(R.string.gamekey_slider_sleep_on_close_title),
+                                summaryText = stringResource(
+                                    if (sliderRightSleepOnClose) R.string.gamekey_slider_sleep_on_close_on
+                                    else R.string.gamekey_slider_sleep_on_close_off
+                                ),
+                                isChecked = sliderRightSleepOnClose,
+                                isEnabled = enabled,
+                                onChange = {
+                                    sliderRightSleepOnClose = it
+                                    GameKeyPrefs.setSliderSleepOnClose(
+                                        context, GameKeyPrefs.KEY_SLIDER_RIGHT_SLEEP_ON_CLOSE, it
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (sliderRightReverse && sliderRightAction == GameKeyPrefs.ACTION_MUTE_TOGGLE) {
+                        item {
+                            ExpressiveRow(
+                                title = stringResource(R.string.gamekey_slider_mute_mode_title),
+                                summary = stringResource(
+                                    if (sliderRightMuteMode == GameKeyPrefs.MUTE_MODE_VIBRATE)
+                                        R.string.gamekey_slider_mute_mode_vibrate
+                                    else R.string.gamekey_slider_mute_mode_silent
+                                ),
+                                enabled = enabled,
+                                onClick = {
+                                    val next = if (sliderRightMuteMode == GameKeyPrefs.MUTE_MODE_VIBRATE)
+                                        GameKeyPrefs.MUTE_MODE_SILENT else GameKeyPrefs.MUTE_MODE_VIBRATE
+                                    sliderRightMuteMode = next
+                                    GameKeyPrefs.setSliderMuteMode(
+                                        context, GameKeyPrefs.KEY_SLIDER_RIGHT_MUTE_MODE, next
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -449,4 +583,30 @@ private fun loadLaunchableApps(context: Context): List<InstalledApp> {
         .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
         .map { InstalledApp(it.packageName, it.loadLabel(pm).toString()) }
         .sortedBy { it.label.lowercase() }
+}
+
+private fun reverseSummary(
+    context: Context,
+    action: String,
+    sleepOnClose: Boolean,
+    muteMode: String,
+): String = when (action) {
+    GameKeyPrefs.ACTION_TORCH -> context.getString(R.string.gamekey_slider_reverse_torch)
+    GameKeyPrefs.ACTION_DND_TOGGLE -> context.getString(R.string.gamekey_slider_reverse_dnd)
+    GameKeyPrefs.ACTION_ROTATION_TOGGLE -> context.getString(R.string.gamekey_slider_reverse_rotation)
+    GameKeyPrefs.ACTION_BYPASS_CHARGE -> context.getString(R.string.gamekey_slider_reverse_bypass)
+    GameKeyPrefs.ACTION_MEDIA_PLAY_PAUSE -> context.getString(R.string.gamekey_slider_reverse_media)
+    GameKeyPrefs.ACTION_MUTE_TOGGLE -> context.getString(
+        if (muteMode == GameKeyPrefs.MUTE_MODE_VIBRATE)
+            R.string.gamekey_slider_reverse_mute_vibrate
+        else R.string.gamekey_slider_reverse_mute_silent
+    )
+    GameKeyPrefs.ACTION_CAMERA,
+    GameKeyPrefs.ACTION_WALLET,
+    GameKeyPrefs.ACTION_LAUNCH_GAMESPACE,
+    GameKeyPrefs.ACTION_LAUNCH_APP -> context.getString(
+        if (sleepOnClose) R.string.gamekey_slider_reverse_app_sleep
+        else R.string.gamekey_slider_reverse_app
+    )
+    else -> ""
 }
