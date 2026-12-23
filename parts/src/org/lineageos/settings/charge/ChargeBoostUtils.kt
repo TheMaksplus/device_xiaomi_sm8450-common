@@ -5,8 +5,10 @@
 
 package org.lineageos.settings.charge
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.service.quicksettings.TileService
 import android.util.Log
 import androidx.preference.PreferenceManager
 import org.lineageos.settings.utils.FileUtils
@@ -23,6 +25,8 @@ object ChargeBoostUtils {
 
     const val KEY_BOOST = "charge_boost_enabled"
     const val KEY_FORCE_AUTH = "charge_boost_force_auth"
+    const val KEY_GAME_BYPASS_ACTIVE = "ingres_game_bypass_active"
+    const val ACTION_BYPASS_STATE_CHANGED = "org.lineageos.settings.ACTION_BYPASS_STATE_CHANGED"
 
     private const val NODE_SPORT_MODE = "/sys/class/qcom-battery/sport_mode"
     private const val NODE_FASTCHG_MODE = "/sys/class/qcom-battery/fastchg_mode"
@@ -45,6 +49,10 @@ object ChargeBoostUtils {
     @Volatile
     var manualBypass = false
 
+    /** True while Game Space game session is holding bypass ON. */
+    @Volatile
+    var gameBypassActive = false
+
     fun isSupported(): Boolean =
         FileUtils.fileExists(NODE_SPORT_MODE) || FileUtils.fileExists(NODE_CHARGER_TEMP)
 
@@ -55,19 +63,57 @@ object ChargeBoostUtils {
         FileUtils.fileExists(NODE_CHARGING_ENABLED) &&
             FileUtils.readOneLine(NODE_CHARGING_ENABLED)?.trim() == "0"
 
-    fun setBypassEnabled(enabled: Boolean): Boolean {
+    private fun writeBypassNode(enabled: Boolean): Boolean {
         if (!FileUtils.fileExists(NODE_CHARGING_ENABLED)) return false
         val ok = FileUtils.writeLine(NODE_CHARGING_ENABLED, if (enabled) "0" else "1")
-        if (ok) {
-            manualBypass = enabled
-        }
-        Log.i(TAG, "Bypass charging ${if (enabled) "enabled" else "disabled"}: ok=$ok")
+        Log.i(TAG, "Bypass charging node ${if (enabled) "enabled" else "disabled"}: ok=$ok")
         return ok
     }
 
-    fun resetManualBypassIfActive() {
-        if (manualBypass || isBypassEnabled()) {
-            setBypassEnabled(false)
+    fun setBypassEnabled(enabled: Boolean, context: Context? = null): Boolean {
+        val ok = writeBypassNode(enabled)
+        if (ok) {
+            manualBypass = enabled
+            if (context != null) notifyBypassStateChanged(context)
+        }
+        return ok
+    }
+
+    fun setGameBypassEnabled(context: Context, active: Boolean) {
+        if (gameBypassActive == active) return
+        gameBypassActive = active
+        val target = active || manualBypass
+        writeBypassNode(target)
+        notifyBypassStateChanged(context)
+    }
+
+    fun reapplyEffectiveBypass(context: Context) {
+        val target = gameBypassActive || manualBypass
+        if (target && !isBypassEnabled()) {
+            writeBypassNode(true)
+            notifyBypassStateChanged(context)
+        }
+    }
+
+    fun resetManualBypassIfActive(context: Context? = null) {
+        manualBypass = false
+        if (!gameBypassActive && isBypassEnabled()) {
+            writeBypassNode(false)
+            if (context != null) notifyBypassStateChanged(context)
+        }
+    }
+
+    fun notifyBypassStateChanged(context: Context) {
+        try {
+            TileService.requestListeningState(
+                context,
+                ComponentName(context, BypassChargeTileService::class.java)
+            )
+            context.sendBroadcast(
+                Intent(ACTION_BYPASS_STATE_CHANGED).setPackage(context.packageName)
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "notifyBypassStateChanged failed: ${e.message}")
         }
     }
 

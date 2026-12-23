@@ -36,6 +36,7 @@ import org.lineageos.settings.auxcamera.AuxCameraUtils;
 import org.lineageos.settings.charge.ChargeBoostUtils;
 import org.lineageos.settings.perfmon.PerfMonUtils;
 import org.lineageos.settings.rgbled.RgbLedManager;
+import org.lineageos.settings.saturation.SaturationUtils;
 import org.lineageos.settings.thermal.ThermalUtils;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
@@ -86,8 +87,20 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         // Start Performance Monitor Services
         PerfMonUtils.getInstance(context).startServiceIfEnabled();
 
+        // Reset any stale game bypass flag before starting ChargeBoostService
+        try {
+            Settings.System.putIntForUser(context.getContentResolver(),
+                    ChargeBoostUtils.KEY_GAME_BYPASS_ACTIVE, 0, UserHandle.USER_CURRENT);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to reset stale game bypass flag", e);
+        }
+
         // Restore the wired charge boost and keep it applied across charger plug-ins
         ChargeBoostUtils.INSTANCE.startService(context);
+
+        // Restore display saturation after SurfaceFlinger finishes boot init
+        new Handler(context.getMainLooper()).postDelayed(
+                () -> SaturationUtils.restore(context), 5000L);
 
         // Start Camera RGB LED manager service
         RgbLedManager.INSTANCE.startService(context);

@@ -16,7 +16,13 @@ class GameKeyActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_TOGGLE_BYPASS_CHARGE -> {
                 if (ChargeBoostUtils.isBypassSupported()) {
-                    ChargeBoostUtils.setBypassEnabled(!ChargeBoostUtils.isBypassEnabled())
+                    ChargeBoostUtils.setBypassEnabled(!ChargeBoostUtils.isBypassEnabled(), context)
+                }
+            }
+            ACTION_SET_BYPASS_CHARGE -> {
+                if (ChargeBoostUtils.isBypassSupported()) {
+                    val enable = intent.getBooleanExtra(EXTRA_ENABLE, false)
+                    ChargeBoostUtils.setBypassEnabled(enable, context)
                 }
             }
             RgbLedManager.ACTION_TRIGGER_FLASH -> {
@@ -28,5 +34,8 @@ class GameKeyActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TOGGLE_BYPASS_CHARGE =
             "org.lineageos.settings.ACTION_TOGGLE_BYPASS_CHARGE"
+        const val ACTION_SET_BYPASS_CHARGE =
+            "org.lineageos.settings.ACTION_SET_BYPASS_CHARGE"
+        const val EXTRA_ENABLE = "enable"
     }
 }

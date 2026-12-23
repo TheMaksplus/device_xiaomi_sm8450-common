@@ -43,17 +43,53 @@ object RgbLedManager {
     private var lastImax = -1
     private var lastPeriod = -1
 
+    private var pulseWakeLock: PowerManager.WakeLock? = null
+    private var pulsePending = false
+    private var flashPending = false
+
+    private fun acquireTransientWakeLockLocked(ctx: Context, timeoutMs: Long) {
+        try {
+            var wl = pulseWakeLock
+            if (wl == null) {
+                val pm = ctx.getSystemService(PowerManager::class.java) ?: return
+                wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "IngresRgbLed:Transient")
+                wl.setReferenceCounted(false)
+                pulseWakeLock = wl
+            }
+            wl.acquire(timeoutMs)
+        } catch (e: Exception) {
+            Log.w(TAG, "acquireTransientWakeLockLocked failed: ${e.message}")
+        }
+    }
+
+    private fun releaseTransientWakeLockIfIdleLocked() {
+        if (!pulsePending && !flashPending) {
+            try {
+                val wl = pulseWakeLock
+                if (wl != null && wl.isHeld) {
+                    wl.release()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "releaseTransientWakeLockIfIdleLocked failed: ${e.message}")
+            }
+        }
+    }
+
     private val clearPulseRunnable = Runnable {
         synchronized(this) {
+            pulsePending = false
             activeNotifs.clear()
             reconcileLocked()
+            releaseTransientWakeLockIfIdleLocked()
         }
     }
 
     private val clearFlashRunnable = Runnable {
         synchronized(this) {
+            flashPending = false
             transientFlashColor = null
             reconcileLocked()
+            releaseTransientWakeLockIfIdleLocked()
         }
     }
 
@@ -105,7 +141,9 @@ object RgbLedManager {
             val ctx = appContext
             if (isInteractive && ctx != null && RgbLedPrefs.isOffWhenScreenOn(ctx)) {
                 handler.removeCallbacks(clearPulseRunnable)
+                pulsePending = false
                 activeNotifs.clear()
+                releaseTransientWakeLockIfIdleLocked()
             }
             reconcileLocked()
         }
@@ -154,7 +192,12 @@ object RgbLedManager {
 
             handler.removeCallbacks(clearPulseRunnable)
             if (RgbLedPrefs.getNotifMode(ctx) == RgbLedPrefs.MODE_PULSE) {
+                pulsePending = true
+                acquireTransientWakeLockLocked(ctx, 2800L)
                 handler.postDelayed(clearPulseRunnable, 2200L)
+            } else {
+                pulsePending = false
+                releaseTransientWakeLockIfIdleLocked()
             }
             reconcileLocked()
         }
@@ -174,6 +217,8 @@ object RgbLedManager {
             if (!RgbLedPrefs.isEnabled(ctx) || !RgbLedPrefs.isTriggerFlashEnabled(ctx)) return
             transientFlashColor = RgbLedPrefs.getTriggerFlashColor(ctx)
             handler.removeCallbacks(clearFlashRunnable)
+            flashPending = true
+            acquireTransientWakeLockLocked(ctx, 1100L)
             handler.postDelayed(clearFlashRunnable, 650L)
             reconcileLocked()
         }

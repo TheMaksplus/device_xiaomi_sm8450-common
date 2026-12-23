@@ -5,11 +5,16 @@
 
 package org.lineageos.settings.charge
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +42,22 @@ class ChargeBoostActivity : ComponentActivity() {
             var boost by remember { mutableStateOf(ChargeBoostUtils.isEnabled(context)) }
             var forceAuth by remember { mutableStateOf(ChargeBoostUtils.isForceAuthEnabled(context)) }
             var bypass by remember { mutableStateOf(ChargeBoostUtils.isBypassEnabled()) }
+
+            DisposableEffect(context) {
+                val r = object : BroadcastReceiver() {
+                    override fun onReceive(ctx: Context, intent: Intent) {
+                        bypass = ChargeBoostUtils.isBypassEnabled()
+                    }
+                }
+                context.registerReceiver(
+                    r,
+                    IntentFilter(ChargeBoostUtils.ACTION_BYPASS_STATE_CHANGED),
+                    Context.RECEIVER_NOT_EXPORTED
+                )
+                onDispose {
+                    context.unregisterReceiver(r)
+                }
+            }
 
             ExpressiveTheme {
                 ExpressiveScaffold(
@@ -82,7 +103,7 @@ class ChargeBoostActivity : ComponentActivity() {
                                         isChecked = bypass,
                                         isEnabled = true,
                                         onChange = {
-                                            if (ChargeBoostUtils.setBypassEnabled(it)) {
+                                            if (ChargeBoostUtils.setBypassEnabled(it, context)) {
                                                 bypass = it
                                             }
                                         },

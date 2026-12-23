@@ -69,15 +69,6 @@
             android:authorities="org.lineageos.settings.summary"
             android:exported="true" />
 
-        <receiver
-            android:name=".Startup"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-
         <!-- Thermal Settings -->
         <activity
             android:name=".thermal.ThermalComposeActivity"
@@ -201,6 +192,7 @@
         <!-- Clear Speaker -->
         <activity
             android:name=".speaker.ClearSpeakerActivity"
+            android:icon="@drawable/ic_clear_speaker"
             android:label="@string/clear_speaker_title"
             android:theme="@style/Theme.SubSettingsBase.Expressive"
             android:exported="true">
@@ -313,6 +305,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="org.lineageos.settings.ACTION_TOGGLE_BYPASS_CHARGE" />
+                <action android:name="org.lineageos.settings.ACTION_SET_BYPASS_CHARGE" />
                 <action android:name="org.lineageos.settings.ACTION_TRIGGER_SLIDER_OPEN" />
             </intent-filter>
         </receiver>

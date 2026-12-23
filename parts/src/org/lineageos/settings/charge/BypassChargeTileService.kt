@@ -24,7 +24,7 @@ class BypassChargeTileService : TileService() {
             return
         }
         val target = !ChargeBoostUtils.isBypassEnabled()
-        ChargeBoostUtils.setBypassEnabled(target)
+        ChargeBoostUtils.setBypassEnabled(target, this)
         updateTileState()
     }
 
