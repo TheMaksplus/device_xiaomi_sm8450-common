@@ -35,6 +35,8 @@ import android.view.Display.HdrCapabilities;
 import org.lineageos.settings.auxcamera.AuxCameraUtils;
 import org.lineageos.settings.charge.ChargeBoostUtils;
 import org.lineageos.settings.perfmon.PerfMonUtils;
+import org.lineageos.settings.rgbled.RgbLedManager;
+import org.lineageos.settings.saturation.SaturationUtils;
 import org.lineageos.settings.thermal.ThermalUtils;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
@@ -87,6 +89,12 @@ public class BootCompletedReceiver extends BroadcastReceiver {
 
         // Restore the wired charge boost and keep it applied across charger plug-ins
         ChargeBoostUtils.INSTANCE.startService(context);
+
+        // Restore display saturation
+        SaturationUtils.INSTANCE.restore(context);
+
+        // Start Camera RGB LED service
+        RgbLedManager.INSTANCE.startService(context);
     }
 
     private void overrideHdrTypes(Context context) {

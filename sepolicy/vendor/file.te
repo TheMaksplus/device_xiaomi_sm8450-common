@@ -28,3 +28,6 @@ type thermal_data_file, data_file_type, file_type;
 
 # WALT
 type proc_walt, fs_type, proc_type;
+
+# Camera RGB LED (aw22xxx)
+type vendor_sysfs_aw22xxx_led, fs_type, sysfs_type;

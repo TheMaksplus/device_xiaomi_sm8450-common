@@ -188,7 +188,15 @@ on charger
     # keeps retrying missing firmware until the 60s kernel timeout
     trigger firmware_mounts_complete
     start vendor.power_off_alarm
+    start vendor.ingres_charger_led
     write /sys/kernel/cnss/charger_mode 1
+
+service vendor.ingres_charger_led /vendor/bin/sh /vendor/bin/init.ingres.charger_led.sh
+    class charger
+    user system
+    group system
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
 
 #service vendor.lowi /vendor/bin/sscrpcd
 #   class core
@@ -225,3 +233,5 @@ on early-boot && property:persist.vendor.pcie.boot_option=*
     write /sys/bus/platform/devices/1c00000.qcom,pcie/debug/boot_option ${persist.vendor.pcie.boot_option}
     write /sys/bus/platform/devices/1c08000.qcom,pcie/debug/boot_option ${persist.vendor.pcie.boot_option}
 
+on property:persist.vendor.fingerprint.sensor_location=1080|1000|200|local:4630946545580055169
+    setprop persist.vendor.fingerprint.sensor_location 1080|1000|200|local:4630946545580055170
