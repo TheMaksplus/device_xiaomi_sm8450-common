@@ -137,12 +137,56 @@ public class KeyHandler implements DeviceKeyHandler {
     private boolean mLeftConsumedInGame = false;
     private boolean mRightConsumedInGame = false;
 
+    private static final long VOLUME_REPEAT_INTERVAL_MS = 130L;
+    private static final int VOLUME_REPEAT_MAX_STEPS = 40;
+    private int mLeftVolRepeatCount = 0;
+    private int mRightVolRepeatCount = 0;
+
+    private final Runnable mLeftVolRepeatRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!mLeftLongFired || mLeftVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) return;
+            String action = mLeftLong;
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
+                mLeftVolRepeatCount++;
+                adjustVolume(AudioManager.ADJUST_RAISE);
+                mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
+            } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                mLeftVolRepeatCount++;
+                adjustVolume(AudioManager.ADJUST_LOWER);
+                mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
+            }
+        }
+    };
+
+    private final Runnable mRightVolRepeatRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!mRightLongFired || mRightVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) return;
+            String action = mRightLong;
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
+                mRightVolRepeatCount++;
+                adjustVolume(AudioManager.ADJUST_RAISE);
+                mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
+            } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                mRightVolRepeatCount++;
+                adjustVolume(AudioManager.ADJUST_LOWER);
+                mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
+            }
+        }
+    };
+
     private final Runnable mLeftLongRunnable = () -> {
         mLeftLongFired = true;
         String action = mLeftLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
             executeAction(action, mLeftApp);
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)
+                    || GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                mLeftVolRepeatCount = 0;
+                scheduleVolumeRepeat(mLeftVolRepeatRunnable);
+            }
         }
     };
 
@@ -152,6 +196,11 @@ public class KeyHandler implements DeviceKeyHandler {
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
             executeAction(action, mRightApp);
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)
+                    || GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                mRightVolRepeatCount = 0;
+                scheduleVolumeRepeat(mRightVolRepeatRunnable);
+            }
         }
     };
 
@@ -500,9 +549,11 @@ public class KeyHandler implements DeviceKeyHandler {
             if (isLeft) {
                 mLeftLongFired = false;
                 mHandler.removeCallbacks(mLeftLongRunnable);
+                mHandler.removeCallbacks(mLeftVolRepeatRunnable);
             } else {
                 mRightLongFired = false;
                 mHandler.removeCallbacks(mRightLongRunnable);
+                mHandler.removeCallbacks(mRightVolRepeatRunnable);
             }
 
             if (GameKeyPrefs.ACTION_NONE.equals(longAction)) {
@@ -516,6 +567,7 @@ public class KeyHandler implements DeviceKeyHandler {
         } else if (action == KeyEvent.ACTION_UP) {
             if (isLeft) {
                 mHandler.removeCallbacks(mLeftLongRunnable);
+                mHandler.removeCallbacks(mLeftVolRepeatRunnable);
                 if (!mLeftLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
@@ -524,6 +576,7 @@ public class KeyHandler implements DeviceKeyHandler {
                 mLeftLongFired = false;
             } else {
                 mHandler.removeCallbacks(mRightLongRunnable);
+                mHandler.removeCallbacks(mRightVolRepeatRunnable);
                 if (!mRightLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
@@ -821,6 +874,12 @@ public class KeyHandler implements DeviceKeyHandler {
                     case GameKeyPrefs.ACTION_MEDIA_PREV:
                         sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                         break;
+                    case GameKeyPrefs.ACTION_VOLUME_UP:
+                        adjustVolume(AudioManager.ADJUST_RAISE);
+                        break;
+                    case GameKeyPrefs.ACTION_VOLUME_DOWN:
+                        adjustVolume(AudioManager.ADJUST_LOWER);
+                        break;
                     case GameKeyPrefs.ACTION_MUTE_TOGGLE:
                         cycleRingerMode();
                         break;
@@ -915,11 +974,30 @@ public class KeyHandler implements DeviceKeyHandler {
         return false;
     }
 
+    private void scheduleVolumeRepeat(Runnable r) {
+        mHandler.postDelayed(r, VOLUME_REPEAT_INTERVAL_MS);
+    }
+
+    private void adjustVolume(int direction) {
+        if (mAudioManager == null) return;
+        try {
+            mAudioManager.adjustSuggestedStreamVolume(
+                    direction,
+                    AudioManager.USE_DEFAULT_STREAM_TYPE,
+                    AudioManager.FLAG_SHOW_UI);
+        } catch (Exception e) {
+            Log.w(TAG, "adjustVolume failed: " + e.getMessage());
+        }
+    }
+
     private void launchCamera() {
         acquireActionWakeLock(2500L);
         final boolean wasInteractive = mPowerManager != null && mPowerManager.isInteractive();
         final boolean locked = (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked())
                 || !wasInteractive;
+        if (locked && invokeStatusBarGesture("onCameraLaunchGestureDetected", true)) {
+            return;
+        }
         wakeScreenIfNeeded();
         final Runnable launchTask = () -> {
             try {

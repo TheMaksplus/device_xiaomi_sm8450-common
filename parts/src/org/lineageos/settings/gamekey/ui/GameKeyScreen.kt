@@ -459,6 +459,8 @@ private fun actionLabel(context: Context, action: String): String {
         GameKeyPrefs.ACTION_MEDIA_PLAY_PAUSE -> R.string.gamekey_action_media_play_pause
         GameKeyPrefs.ACTION_MEDIA_NEXT -> R.string.gamekey_action_media_next
         GameKeyPrefs.ACTION_MEDIA_PREV -> R.string.gamekey_action_media_prev
+        GameKeyPrefs.ACTION_VOLUME_UP -> R.string.gamekey_action_volume_up
+        GameKeyPrefs.ACTION_VOLUME_DOWN -> R.string.gamekey_action_volume_down
         GameKeyPrefs.ACTION_MUTE_TOGGLE -> R.string.gamekey_action_mute_toggle
         GameKeyPrefs.ACTION_DND_TOGGLE -> R.string.gamekey_action_dnd_toggle
         GameKeyPrefs.ACTION_ROTATION_TOGGLE -> R.string.gamekey_action_rotation_toggle

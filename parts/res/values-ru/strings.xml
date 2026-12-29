@@ -156,6 +156,8 @@
     <string name="gamekey_action_media_play_pause">Воспроизведение / Пауза</string>
     <string name="gamekey_action_media_next">Следующий трек</string>
     <string name="gamekey_action_media_prev">Предыдущий трек</string>
+    <string name="gamekey_action_volume_up">Увеличить громкость</string>
+    <string name="gamekey_action_volume_down">Уменьшить громкость</string>
     <string name="gamekey_action_mute_toggle">Звук / Вибро / Тишина</string>
     <string name="gamekey_action_dnd_toggle">Не беспокоить</string>
     <string name="gamekey_action_rotation_toggle">Автоповорот экрана</string>

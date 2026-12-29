@@ -317,7 +317,6 @@
       "Name": "L3MinFreq",
       "Path": "/sys/devices/system/cpu/bus_dcvs/L3/boost_freq",
       "Values": [
-        "1708800",
         "1651200",
         "1593600",
         "1267200",
@@ -786,7 +785,7 @@
       "PowerHint": "LAUNCH",
       "Node": "L3MinFreq",
       "Duration": 2000,
-      "Value": "1708800"
+      "Value": "1651200"
     },
     {
       "PowerHint": "LAUNCH",

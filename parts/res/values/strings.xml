@@ -222,6 +222,8 @@
     <string name="gamekey_action_media_play_pause">Media play / pause</string>
     <string name="gamekey_action_media_next">Next track</string>
     <string name="gamekey_action_media_prev">Previous track</string>
+    <string name="gamekey_action_volume_up">Volume up</string>
+    <string name="gamekey_action_volume_down">Volume down</string>
     <string name="gamekey_action_mute_toggle">Sound / Vibrate / Silent</string>
     <string name="gamekey_action_dnd_toggle">Do Not Disturb</string>
     <string name="gamekey_action_rotation_toggle">Auto-rotate screen</string>

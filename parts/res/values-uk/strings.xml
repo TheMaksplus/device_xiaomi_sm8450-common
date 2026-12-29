@@ -85,6 +85,8 @@
     <string name="gamekey_action_media_play_pause">Відтворення / Пауза</string>
     <string name="gamekey_action_media_next">Наступний трек</string>
     <string name="gamekey_action_media_prev">Попередній трек</string>
+    <string name="gamekey_action_volume_up">Збільшити гучність</string>
+    <string name="gamekey_action_volume_down">Зменшити гучність</string>
     <string name="gamekey_action_mute_toggle">Звук / Вібро / Тиша</string>
     <string name="gamekey_action_dnd_toggle">Не турбувати</string>
     <string name="gamekey_action_rotation_toggle">Автоповорот екрана</string>
