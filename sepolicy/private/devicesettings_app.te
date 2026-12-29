@@ -56,3 +56,6 @@ set_prop(devicesettings_app, aux_camera_control_prop)
 get_prop(devicesettings_app, aux_camera_control_prop)
 
 allow devicesettings_app proc_stat:file { read open getattr };
+
+# Allow XiaomiParts to control custom PowerHAL profiles via IPowerExt
+hal_client_domain(devicesettings_app, hal_power)

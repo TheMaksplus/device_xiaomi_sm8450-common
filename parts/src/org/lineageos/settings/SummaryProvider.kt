@@ -13,6 +13,7 @@ import android.os.Bundle
 import org.lineageos.settings.auxcamera.AuxCameraUtils
 import org.lineageos.settings.charge.ChargingUtils
 import org.lineageos.settings.gamekey.GameKeyPrefs
+import org.lineageos.settings.powerprofile.PowerProfileUtils
 import org.lineageos.settings.rgbled.RgbLedPrefs
 import org.lineageos.settings.saturation.SaturationUtils
 import org.lineageos.settings.thermal.ThermalUtils
@@ -43,6 +44,7 @@ class SummaryProvider : ContentProvider() {
             METHOD_GAME_KEY -> context.getString(
                 if (GameKeyPrefs.isEnabled(context)) R.string.tile_on else R.string.tile_off
             )
+            METHOD_POWER_PROFILE -> PowerProfileUtils.getSummary(context)
             else -> return null
         }
         return Bundle().apply { putString(KEY_SUMMARY, summary) }
@@ -71,5 +73,6 @@ class SummaryProvider : ContentProvider() {
         private const val METHOD_CHARGING = "chargingSummary"
         private const val METHOD_RGB_LED = "rgbLedSummary"
         private const val METHOD_GAME_KEY = "gameKeySummary"
+        private const val METHOD_POWER_PROFILE = "powerProfileSummary"
     }
 }

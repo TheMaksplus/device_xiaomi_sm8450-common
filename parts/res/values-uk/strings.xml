@@ -95,4 +95,22 @@
     <string name="gamekey_action_launch_app">Запустити додаток</string>
     <string name="gamekey_footer">В іграх тригери автоматично передаються в Game Space. Додати будь-яку гру можна прямо в Game Space, а потім у боковій панелі призначити точки дотику для L і R через Key Mapper (підтримується одночасний мультитач).</string>
 
+
+    <!-- Режим продуктивності -->
+    <string name="power_profile_title">Режим продуктивності</string>
+    <string name="power_profile_tile_title">Продуктивність</string>
+    <string name="power_profile_summary">Перемикання між Енергоефективним, Збалансованим і Продуктивним</string>
+    <string name="power_profile_current_section">Поточний режим</string>
+    <string name="power_profile_modes_section">Вибір режиму</string>
+    <string name="power_profile_active_chip">Активний</string>
+    <string name="power_profile_efficiency_title">Енергоефективний</string>
+    <string name="power_profile_efficiency_summary">М’яко обмежує пікові частоти CPU і GPU для меншого нагріву й кращої автономності без вимкнення 120 Гц, AOD і сповіщень</string>
+    <string name="power_profile_efficiency_detail">CPU до 1.44 / 1.77 / 2.00 ГГц · GPU до 492 МГц · 120 Гц і сповіщення збережено</string>
+    <string name="power_profile_balanced_title">Збалансований</string>
+    <string name="power_profile_balanced_summary">Штатна адаптивна робота частот і автоматичні термал-профілі для додатків</string>
+    <string name="power_profile_balanced_detail">Повний діапазон до 2.99 ГГц CPU та 818 МГц GPU · Рекомендовано на щодень</string>
+    <string name="power_profile_performance_title">Продуктивний</string>
+    <string name="power_profile_performance_summary">Підвищені базові частоти CPU/GPU, пріоритет планувальника та більший тепловий запас</string>
+    <string name="power_profile_performance_detail">Підняті мінімальні частоти + sched boost + ігровий термопрофіль · Вище споживання</string>
+    <string name="power_profile_footer">На відміну від стандартного Енергозбереження Android, Енергоефективний режим зрізає лише найбільш «ненажерливі» пікові частоти Snapdragon 8 Gen 1, не глушачи сповіщення, фонову синхронізацію, AOD і 120 Гц. Режими також зручно перемикати плиткою у шторці.</string>
 </resources>

@@ -34,6 +34,7 @@ import android.util.Log;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.InputDevice;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -141,19 +142,26 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int VOLUME_REPEAT_MAX_STEPS = 40;
     private int mLeftVolRepeatCount = 0;
     private int mRightVolRepeatCount = 0;
+    private int mLeftVolKeyHeld = 0;
+    private int mRightVolKeyHeld = 0;
+    private long mLeftVolDownTime = 0L;
+    private long mRightVolDownTime = 0L;
 
     private final Runnable mLeftVolRepeatRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!mLeftLongFired || mLeftVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) return;
+            if (!mLeftLongFired || mLeftVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) {
+                releaseHeldVolumeKey(true);
+                return;
+            }
             String action = mLeftLong;
             if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
                 mLeftVolRepeatCount++;
-                adjustVolume(AudioManager.ADJUST_RAISE);
+                repeatVolumeHold(true, KeyEvent.KEYCODE_VOLUME_UP, mLeftVolRepeatCount);
                 mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
             } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
                 mLeftVolRepeatCount++;
-                adjustVolume(AudioManager.ADJUST_LOWER);
+                repeatVolumeHold(true, KeyEvent.KEYCODE_VOLUME_DOWN, mLeftVolRepeatCount);
                 mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
             }
         }
@@ -162,15 +170,18 @@ public class KeyHandler implements DeviceKeyHandler {
     private final Runnable mRightVolRepeatRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!mRightLongFired || mRightVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) return;
+            if (!mRightLongFired || mRightVolRepeatCount >= VOLUME_REPEAT_MAX_STEPS) {
+                releaseHeldVolumeKey(false);
+                return;
+            }
             String action = mRightLong;
             if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
                 mRightVolRepeatCount++;
-                adjustVolume(AudioManager.ADJUST_RAISE);
+                repeatVolumeHold(false, KeyEvent.KEYCODE_VOLUME_UP, mRightVolRepeatCount);
                 mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
             } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
                 mRightVolRepeatCount++;
-                adjustVolume(AudioManager.ADJUST_LOWER);
+                repeatVolumeHold(false, KeyEvent.KEYCODE_VOLUME_DOWN, mRightVolRepeatCount);
                 mHandler.postDelayed(this, VOLUME_REPEAT_INTERVAL_MS);
             }
         }
@@ -181,11 +192,14 @@ public class KeyHandler implements DeviceKeyHandler {
         String action = mLeftLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
-            executeAction(action, mLeftApp);
-            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)
-                    || GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
-                mLeftVolRepeatCount = 0;
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
+                startVolumeHold(true, KeyEvent.KEYCODE_VOLUME_UP);
                 scheduleVolumeRepeat(mLeftVolRepeatRunnable);
+            } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                startVolumeHold(true, KeyEvent.KEYCODE_VOLUME_DOWN);
+                scheduleVolumeRepeat(mLeftVolRepeatRunnable);
+            } else {
+                executeAction(action, mLeftApp);
             }
         }
     };
@@ -195,11 +209,14 @@ public class KeyHandler implements DeviceKeyHandler {
         String action = mRightLong;
         if (!GameKeyPrefs.ACTION_NONE.equals(action)) {
             vibrate(true);
-            executeAction(action, mRightApp);
-            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)
-                    || GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
-                mRightVolRepeatCount = 0;
+            if (GameKeyPrefs.ACTION_VOLUME_UP.equals(action)) {
+                startVolumeHold(false, KeyEvent.KEYCODE_VOLUME_UP);
                 scheduleVolumeRepeat(mRightVolRepeatRunnable);
+            } else if (GameKeyPrefs.ACTION_VOLUME_DOWN.equals(action)) {
+                startVolumeHold(false, KeyEvent.KEYCODE_VOLUME_DOWN);
+                scheduleVolumeRepeat(mRightVolRepeatRunnable);
+            } else {
+                executeAction(action, mRightApp);
             }
         }
     };
@@ -550,10 +567,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 mLeftLongFired = false;
                 mHandler.removeCallbacks(mLeftLongRunnable);
                 mHandler.removeCallbacks(mLeftVolRepeatRunnable);
+                mHandler.post(() -> releaseHeldVolumeKey(true));
             } else {
                 mRightLongFired = false;
                 mHandler.removeCallbacks(mRightLongRunnable);
                 mHandler.removeCallbacks(mRightVolRepeatRunnable);
+                mHandler.post(() -> releaseHeldVolumeKey(false));
             }
 
             if (GameKeyPrefs.ACTION_NONE.equals(longAction)) {
@@ -568,6 +587,7 @@ public class KeyHandler implements DeviceKeyHandler {
             if (isLeft) {
                 mHandler.removeCallbacks(mLeftLongRunnable);
                 mHandler.removeCallbacks(mLeftVolRepeatRunnable);
+                mHandler.post(() -> releaseHeldVolumeKey(true));
                 if (!mLeftLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
@@ -577,6 +597,7 @@ public class KeyHandler implements DeviceKeyHandler {
             } else {
                 mHandler.removeCallbacks(mRightLongRunnable);
                 mHandler.removeCallbacks(mRightVolRepeatRunnable);
+                mHandler.post(() -> releaseHeldVolumeKey(false));
                 if (!mRightLongFired && !GameKeyPrefs.ACTION_NONE.equals(longAction)
                         && !GameKeyPrefs.ACTION_NONE.equals(singleAction)) {
                     vibrate(false);
@@ -875,10 +896,10 @@ public class KeyHandler implements DeviceKeyHandler {
                         sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                         break;
                     case GameKeyPrefs.ACTION_VOLUME_UP:
-                        adjustVolume(AudioManager.ADJUST_RAISE);
+                        injectVolumeKeyTap(KeyEvent.KEYCODE_VOLUME_UP);
                         break;
                     case GameKeyPrefs.ACTION_VOLUME_DOWN:
-                        adjustVolume(AudioManager.ADJUST_LOWER);
+                        injectVolumeKeyTap(KeyEvent.KEYCODE_VOLUME_DOWN);
                         break;
                     case GameKeyPrefs.ACTION_MUTE_TOGGLE:
                         cycleRingerMode();
@@ -988,6 +1009,101 @@ public class KeyHandler implements DeviceKeyHandler {
         } catch (Exception e) {
             Log.w(TAG, "adjustVolume failed: " + e.getMessage());
         }
+    }
+
+    private boolean injectVolumeKeyEvent(long downTime, long eventTime, int action,
+            int keyCode, int repeat, int flags) {
+        if (mInputManager == null) return false;
+        try {
+            KeyEvent ev = new KeyEvent(
+                    downTime,
+                    eventTime,
+                    action,
+                    keyCode,
+                    repeat,
+                    0,
+                    KeyCharacterMap.VIRTUAL_KEYBOARD,
+                    0,
+                    flags | KeyEvent.FLAG_FROM_SYSTEM,
+                    InputDevice.SOURCE_KEYBOARD);
+            return mInputManager.injectInputEvent(ev, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
+        } catch (Exception e) {
+            Log.w(TAG, "injectVolumeKeyEvent failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void injectVolumeKeyTap(int keyCode) {
+        final boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
+        if (!interactive) {
+            adjustVolume(keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (!injectVolumeKeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0)) {
+            adjustVolume(keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+            return;
+        }
+        injectVolumeKeyEvent(now, now + 10L, KeyEvent.ACTION_UP, keyCode, 0, 0);
+    }
+
+    private void startVolumeHold(boolean isLeft, int keyCode) {
+        releaseHeldVolumeKey(isLeft);
+        if (isLeft) {
+            mLeftVolRepeatCount = 0;
+        } else {
+            mRightVolRepeatCount = 0;
+        }
+        final boolean interactive = mPowerManager != null && mPowerManager.isInteractive();
+        if (!interactive) {
+            adjustVolume(keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (injectVolumeKeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0)) {
+            if (isLeft) {
+                mLeftVolKeyHeld = keyCode;
+                mLeftVolDownTime = now;
+            } else {
+                mRightVolKeyHeld = keyCode;
+                mRightVolDownTime = now;
+            }
+        } else {
+            adjustVolume(keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+        }
+    }
+
+    private void repeatVolumeHold(boolean isLeft, int keyCode, int repeatCount) {
+        int heldKey = isLeft ? mLeftVolKeyHeld : mRightVolKeyHeld;
+        if (heldKey != 0) {
+            long downTime = isLeft ? mLeftVolDownTime : mRightVolDownTime;
+            long now = SystemClock.uptimeMillis();
+            injectVolumeKeyEvent(downTime, now, KeyEvent.ACTION_DOWN, heldKey,
+                    repeatCount, KeyEvent.FLAG_LONG_PRESS);
+        } else {
+            adjustVolume(keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+        }
+    }
+
+    private void releaseHeldVolumeKey(boolean isLeft) {
+        int heldKey = isLeft ? mLeftVolKeyHeld : mRightVolKeyHeld;
+        if (heldKey == 0) return;
+        long downTime = isLeft ? mLeftVolDownTime : mRightVolDownTime;
+        if (isLeft) {
+            mLeftVolKeyHeld = 0;
+            mLeftVolDownTime = 0L;
+        } else {
+            mRightVolKeyHeld = 0;
+            mRightVolDownTime = 0L;
+        }
+        long now = SystemClock.uptimeMillis();
+        injectVolumeKeyEvent(downTime, Math.max(now, downTime + 1L),
+                KeyEvent.ACTION_UP, heldKey, 0, 0);
     }
 
     private void launchCamera() {

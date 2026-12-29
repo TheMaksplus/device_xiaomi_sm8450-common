@@ -231,4 +231,22 @@
     <string name="gamekey_action_gamespace">Open Game Space</string>
     <string name="gamekey_action_launch_app">Launch app</string>
     <string name="gamekey_footer">Inside games, triggers automatically pass through to Game Space. Add any game directly inside Game Space, then open its sidebar and use Key Mapper to bind L and R triggers to screen touch points (supports simultaneous multi-touch).</string>
+
+    <!-- Power Profile -->
+    <string name="power_profile_title">Performance mode</string>
+    <string name="power_profile_tile_title">Performance mode</string>
+    <string name="power_profile_summary">Switch between Efficiency, Balanced, and Performance</string>
+    <string name="power_profile_current_section">Active mode</string>
+    <string name="power_profile_modes_section">Choose mode</string>
+    <string name="power_profile_active_chip">Active</string>
+    <string name="power_profile_efficiency_title">Efficiency</string>
+    <string name="power_profile_efficiency_summary">Lower peak CPU &amp; GPU clocks for cooler operation and longer battery life while keeping 120 Hz, AOD, and notifications intact</string>
+    <string name="power_profile_efficiency_detail">CPU capped at 1.44 / 1.77 / 2.00 GHz · GPU capped at 492 MHz · Full 120 Hz &amp; notifications</string>
+    <string name="power_profile_balanced_title">Balanced</string>
+    <string name="power_profile_balanced_summary">Default adaptive frequencies with automatic per-app thermal profiles</string>
+    <string name="power_profile_balanced_detail">Full dynamic scaling up to 2.99 GHz CPU &amp; 818 MHz GPU · Recommended for daily use</string>
+    <string name="power_profile_performance_title">Performance</string>
+    <string name="power_profile_performance_summary">Higher minimum CPU/GPU clocks, foreground boost, and extra thermal headroom</string>
+    <string name="power_profile_performance_detail">Raised floors + scheduler boost + gaming thermal headroom · Higher power draw</string>
+    <string name="power_profile_footer">Unlike Android Battery Saver, Efficiency mode trims only the most power-hungry peak frequencies of Snapdragon 8 Gen 1 without disabling notifications, background sync, AOD, or 120 Hz. You can also cycle modes from the Quick Settings tile.</string>
 </resources>

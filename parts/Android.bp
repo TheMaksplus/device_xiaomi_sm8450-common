@@ -26,6 +26,7 @@ android_app {
 
     static_libs: [
         "org.lineageos.platform.internal",
+        "pixel-power-ext-V2-java",
         "org.lineageos.settings.resources",
         "SpaLib",
         "androidx.activity_activity-compose",

@@ -35,6 +35,7 @@ import android.view.Display.HdrCapabilities;
 import org.lineageos.settings.auxcamera.AuxCameraUtils;
 import org.lineageos.settings.charge.ChargeBoostUtils;
 import org.lineageos.settings.perfmon.PerfMonUtils;
+import org.lineageos.settings.powerprofile.PowerProfileUtils;
 import org.lineageos.settings.rgbled.RgbLedManager;
 import org.lineageos.settings.saturation.SaturationUtils;
 import org.lineageos.settings.thermal.ThermalUtils;
@@ -95,6 +96,9 @@ public class BootCompletedReceiver extends BroadcastReceiver {
 
         // Start Camera RGB LED service
         RgbLedManager.INSTANCE.startService(context);
+
+        // Restore global power profile (Efficiency / Balanced / Performance)
+        PowerProfileUtils.INSTANCE.restore(context);
     }
 
     private void overrideHdrTypes(Context context) {

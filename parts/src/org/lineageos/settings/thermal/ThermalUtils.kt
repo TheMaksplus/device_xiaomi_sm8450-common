@@ -17,6 +17,7 @@ import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager
 import org.lineageos.settings.R
 import org.lineageos.settings.utils.Logging
+import org.lineageos.settings.powerprofile.PowerProfileUtils
 import org.lineageos.settings.utils.FileUtils
 import com.android.settingslib.applications.AppUtils.isBrowserApp
 
@@ -99,12 +100,27 @@ private constructor(
         FileUtils.writeLine(THERMAL_SCONFIG, ThermalState.DEFAULT.config)
     }
 
+    private var lastPackageName: String = ""
+
+    fun onPowerProfileChanged(performanceActive: Boolean) {
+        if (lastPackageName.isNotEmpty()) {
+            setThermalProfile(lastPackageName)
+        } else {
+            val cfg = if (performanceActive) ThermalState.GAMING.config else THERMAL_STATE_DEFAULT
+            FileUtils.writeLine(THERMAL_SCONFIG, cfg)
+        }
+    }
+
     fun setThermalProfile(packageName: String) {
         if (packageName.isEmpty()) {
             Logging.d(TAG, "setThermalProfile: packageName is empty")
             return
         }
-        val state = getStateForPackage(packageName)
+        lastPackageName = packageName
+        var state = getStateForPackage(packageName)
+        if (state == ThermalState.DEFAULT && PowerProfileUtils.isPerformanceActive(context)) {
+            state = ThermalState.GAMING
+        }
         Logging.d(TAG, "setThermalProfile: $packageName -> $state")
         FileUtils.writeLine(THERMAL_SCONFIG, state.config)
     }

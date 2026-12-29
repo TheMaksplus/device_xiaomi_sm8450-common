@@ -165,4 +165,22 @@
     <string name="gamekey_action_gamespace">Открыть Game Space</string>
     <string name="gamekey_action_launch_app">Запустить приложение</string>
     <string name="gamekey_footer">В играх триггеры автоматически передаются в Game Space. Добавить любую игру можно прямо в Game Space, а затем в боковой панели назначить точки касания для L и R через Key Mapper (поддерживается одновременный мультитач).</string>
+
+    <!-- Режим производительности -->
+    <string name="power_profile_title">Режим производительности</string>
+    <string name="power_profile_tile_title">Производительность</string>
+    <string name="power_profile_summary">Переключение между Энергоэффективным, Сбалансированным и Производительным</string>
+    <string name="power_profile_current_section">Текущий режим</string>
+    <string name="power_profile_modes_section">Выбор режима</string>
+    <string name="power_profile_active_chip">Активен</string>
+    <string name="power_profile_efficiency_title">Энергоэффективный</string>
+    <string name="power_profile_efficiency_summary">Мягко ограничивает пиковые частоты CPU и GPU для меньшего нагрева и лучшей автономности без отключения 120 Гц, AOD и уведомлений</string>
+    <string name="power_profile_efficiency_detail">CPU до 1.44 / 1.77 / 2.00 ГГц · GPU до 492 МГц · 120 Гц и уведомления сохранены</string>
+    <string name="power_profile_balanced_title">Сбалансированный</string>
+    <string name="power_profile_balanced_summary">Штатная адаптивная работа частот и автоматические термопрофили приложений</string>
+    <string name="power_profile_balanced_detail">Полный диапазон до 2.99 ГГц CPU и 818 МГц GPU · Рекомендуется на каждый день</string>
+    <string name="power_profile_performance_title">Производительный</string>
+    <string name="power_profile_performance_summary">Повышенные базовые частоты CPU/GPU, приоритет планировщика и увеличенный тепловой запас</string>
+    <string name="power_profile_performance_detail">Поднятые минимальные частоты + sched boost + игровой термопрофиль · Выше расход</string>
+    <string name="power_profile_footer">В отличие от стандартного Энергосбережения Android, Энергоэффективный режим срезает только самые прожорливые пиковые частоты Snapdragon 8 Gen 1, не отключая уведомления, фоновую синхронизацию, AOD и 120 Гц. Режимы также можно переключать плиткой в шторке.</string>
 </resources>
