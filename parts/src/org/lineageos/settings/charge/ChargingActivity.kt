@@ -12,7 +12,18 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +54,7 @@ class ChargingActivity : ComponentActivity() {
     private var bypass by mutableStateOf(false)
     private var bypassStatus by mutableStateOf("")
     private var gameBypass by mutableStateOf(false)
+    private var bypassTarget by mutableIntStateOf(0)
     private var limitEnabled by mutableStateOf(false)
     private var limit by mutableIntStateOf(ChargingUtils.MAX_LIMIT)
     private var heatPause by mutableStateOf(false)
@@ -76,6 +88,7 @@ class ChargingActivity : ComponentActivity() {
         // The tile, GameSpace and Charging control can change these while we're away
         val context = this
         gameBypass = ChargingUtils.isGameBypassEnabled(context)
+        bypassTarget = ChargingUtils.getBypassTargetLevel(context)
         limitEnabled = ChargingUtils.isLimitEnabled(context)
         limit = ChargingUtils.getLimit(context)
         heatPause = ChargingUtils.isHeatPauseEnabled(context)
@@ -111,6 +124,57 @@ class ChargingActivity : ComponentActivity() {
                         refreshLive()
                     },
                 )
+            }
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.charging_bypass_target_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (bypassTarget == 0) {
+                            stringResource(R.string.charging_bypass_target_summary_current)
+                        } else {
+                            stringResource(R.string.charging_bypass_target_summary_level, bypassTarget)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ChargingUtils.BYPASS_TARGET_PRESETS.forEach { preset ->
+                            FilterChip(
+                                selected = bypassTarget == preset,
+                                enabled = supported,
+                                onClick = {
+                                    bypassTarget = preset
+                                    ChargingUtils.setBypassTargetLevel(this@ChargingActivity, preset)
+                                    handler.postDelayed({ refreshLive() }, 150L)
+                                },
+                                label = {
+                                    Text(
+                                        if (preset == 0) {
+                                            stringResource(R.string.charging_bypass_target_current)
+                                        } else {
+                                            "$preset%"
+                                        }
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
             }
             item {
                 ExpressiveSwitchRow(

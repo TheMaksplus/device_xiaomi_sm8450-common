@@ -5,6 +5,7 @@
 
 package org.lineageos.settings.gamekey;
 
+import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
@@ -1107,13 +1108,10 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     private void launchCamera() {
-        acquireActionWakeLock(2500L);
+        acquireActionWakeLock(3000L);
         final boolean wasInteractive = mPowerManager != null && mPowerManager.isInteractive();
         final boolean locked = (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked())
                 || !wasInteractive;
-        if (locked && invokeStatusBarGesture("onCameraLaunchGestureDetected", true)) {
-            return;
-        }
         wakeScreenIfNeeded();
         final Runnable launchTask = () -> {
             try {
@@ -1125,12 +1123,33 @@ public class KeyHandler implements DeviceKeyHandler {
                         intent.setComponent(null);
                     }
                     intent.putExtra("StartActivityWhenLocked", true);
+                    intent.putExtra("ShowCameraWhenLocked", true);
                     intent.putExtra("android.intent.extra.CAMERA_LAUNCH_SOURCE", 1);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                             | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP
                             | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-                    mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+                    ActivityOptions opts = ActivityOptions.makeBasic();
+                    opts.setDisallowEnterPictureInPictureWhileLaunching(true);
+                    opts.setLaunchDisplayId(Display.DEFAULT_DISPLAY);
+                    try {
+                        ActivityTaskManager.getService().startActivityAsUser(
+                                null,
+                                mContext.getBasePackageName(),
+                                mContext.getAttributionTag(),
+                                intent,
+                                intent.resolveTypeIfNeeded(mContext.getContentResolver()),
+                                null,
+                                null,
+                                0,
+                                Intent.FLAG_ACTIVITY_NEW_TASK,
+                                null,
+                                opts.toBundle(),
+                                UserHandle.USER_CURRENT);
+                    } catch (Exception atmErr) {
+                        Log.w(TAG, "ATM startActivityAsUser failed, falling back: " + atmErr.getMessage());
+                        mContext.startActivityAsUser(intent, opts.toBundle(), UserHandle.CURRENT);
+                    }
                     return;
                 }
                 Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);

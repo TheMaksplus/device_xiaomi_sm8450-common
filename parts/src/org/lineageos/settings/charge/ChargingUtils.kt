@@ -28,6 +28,10 @@ object ChargingUtils {
     /* Shared with GameSpace, handled by GameStateDispatcher */
     private const val KEY_GAME_BYPASS = "bypass_charge_enabled"
 
+    /* Target battery % for Bypass Charging (0 = hold current level, or 50/60/70/80) */
+    private const val KEY_BYPASS_TARGET = "ingres_bypass_target_level"
+    val BYPASS_TARGET_PRESETS = listOf(0, 50, 60, 70, 80)
+
     private fun health(context: Context) = HealthInterface.getInstance(context)
 
     fun isBypassSupported(context: Context): Boolean = health(context).isBypassChargingSupported
@@ -41,13 +45,34 @@ object ChargingUtils {
     /** The level the battery is kept at, or -1 until a charger is connected. */
     fun getBypassLevel(context: Context): Int = health(context).bypassChargingLevel
 
+    fun getBypassTargetLevel(context: Context): Int = Settings.System.getIntForUser(
+        context.contentResolver, KEY_BYPASS_TARGET, 0, UserHandle.USER_CURRENT
+    )
+
+    fun setBypassTargetLevel(context: Context, level: Int) {
+        Settings.System.putIntForUser(
+            context.contentResolver, KEY_BYPASS_TARGET, level, UserHandle.USER_CURRENT
+        )
+    }
+
+    private fun getCurrentBatteryLevel(context: Context): Int {
+        val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = status?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = status?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        return if (level >= 0 && scale > 0) (level * 100) / scale else -1
+    }
+
     /** Says what bypass charging is doing, for the page and the tile. */
     fun getBypassStatus(context: Context): String {
-        val level = getBypassLevel(context)
-        return if (level >= 0) {
-            context.getString(R.string.charging_bypass_holding, level)
+        val holdLevel = getBypassLevel(context)
+        if (holdLevel < 0) {
+            return context.getString(R.string.charging_bypass_waiting)
+        }
+        val current = getCurrentBatteryLevel(context)
+        return if (current in 0 until holdLevel) {
+            context.getString(R.string.charging_bypass_charging_to, holdLevel)
         } else {
-            context.getString(R.string.charging_bypass_waiting)
+            context.getString(R.string.charging_bypass_holding, holdLevel)
         }
     }
 

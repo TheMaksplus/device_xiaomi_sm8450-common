@@ -110,6 +110,11 @@
     <string name="charging_bypass_now_summary">Keep the battery at its current level and power the phone from the charger, until it\'s unplugged</string>
     <string name="charging_bypass_holding">Holding at %1$d%%</string>
     <string name="charging_bypass_waiting">Waiting for a charger</string>
+    <string name="charging_bypass_charging_to">Charging to %1$d%%, then bypassing</string>
+    <string name="charging_bypass_target_title">Bypass activation level</string>
+    <string name="charging_bypass_target_current">Current</string>
+    <string name="charging_bypass_target_summary_current">Start bypassing immediately at the current battery level</string>
+    <string name="charging_bypass_target_summary_level">Charge up to %1$d%% first, then switch to bypass charging</string>
     <string name="charging_bypass_games_title">Bypass in games</string>
     <string name="charging_bypass_games_summary">Turn on when a GameSpace game starts, and off when it ends</string>
     <string name="charging_limit_category">Protection</string>

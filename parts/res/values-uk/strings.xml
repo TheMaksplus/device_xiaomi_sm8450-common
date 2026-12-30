@@ -113,4 +113,48 @@
     <string name="power_profile_performance_summary">Підвищені базові частоти CPU/GPU, пріоритет планувальника та більший тепловий запас</string>
     <string name="power_profile_performance_detail">Підняті мінімальні частоти + sched boost + ігровий термопрофіль · Вище споживання</string>
     <string name="power_profile_footer">На відміну від стандартного Енергозбереження Android, Енергоефективний режим зрізає лише найбільш «ненажерливі» пікові частоти Snapdragon 8 Gen 1, не глушачи сповіщення, фонову синхронізацію, AOD і 120 Гц. Режими також зручно перемикати плиткою у шторці.</string>
+
+    <!-- Заряджання та обхідна зарядка -->
+    <string name="charging_title">Заряджання</string>
+    <string name="charging_summary">Обхідна зарядка, ліміт і параметри батареї</string>
+    <string name="charging_unsupported">Не підтримується на цьому пристрої</string>
+    <string name="charging_bypass_title">Обхідна зарядка</string>
+    <string name="charging_bypass_now_title">Увімкнути зараз</string>
+    <string name="charging_bypass_now_summary">Живлення смартфона напряму від зарядного без заряджання АКБ до від’єднання кабелю</string>
+    <string name="charging_bypass_holding">Утримання на %1$d%%</string>
+    <string name="charging_bypass_charging_to">Заряджання до %1$d%%, далі обхідна</string>
+    <string name="charging_bypass_waiting">Очікування зарядного пристрою</string>
+    <string name="charging_bypass_target_title">Поріг увімкнення обхідної зарядки</string>
+    <string name="charging_bypass_target_current">Поточний</string>
+    <string name="charging_bypass_target_summary_current">Вмикати обхідну зарядку одразу на поточному відсотку заряду</string>
+    <string name="charging_bypass_target_summary_level">Спочатку заряджати до %1$d%%, потім переходити на обхідну зарядку</string>
+    <string name="charging_bypass_games_title">Обхідна зарядка в іграх</string>
+    <string name="charging_bypass_games_summary">Автоматично вмикати під час запуску гри в GameSpace і вимикати при виході</string>
+    <string name="charging_limit_category">Захист батареї</string>
+    <string name="charging_limit_title">Ліміт заряджання</string>
+    <string name="charging_limit_summary">Зупиняти заряджання на заданому рівні. Синхронізовано з Керуванням заряджанням.</string>
+    <string name="charging_limit_level_title">Ліміт</string>
+    <string name="charging_limit_value">Стоп на %1$d%%</string>
+    <string name="charging_heat_title">Пауза при перегріві</string>
+    <string name="charging_heat_summary">Призупиняти заряджання при 43°C і відновлювати нижче 40°C</string>
+    <string name="charging_battery_category">Стан батареї зараз</string>
+    <string name="charging_status_title">Статус</string>
+    <string name="charging_status_unplugged">Від батареї</string>
+    <string name="charging_status_bypass">Обхідна зарядка</string>
+    <string name="charging_status_full">Заряджено</string>
+    <string name="charging_status_charging">Заряджається</string>
+    <string name="charging_status_paused">Не заряджається</string>
+    <string name="charging_power_title">Потужність батареї</string>
+    <string name="charging_power_value">%1$.1f Вт</string>
+    <string name="charging_current_title">Струм</string>
+    <string name="charging_current_value">%1$.2f А</string>
+    <string name="charging_voltage_title">Напруга</string>
+    <string name="charging_voltage_value">%1$.2f В</string>
+    <string name="charging_temperature_title">Температура</string>
+    <string name="charging_temperature_value">%1$.1f°C</string>
+    <string name="charging_footer" formatted="false">Батарея менше гріється і зношується, коли не заряджається. При від’єднанні кабелю або нестачі потужності блока живлення автоматично підхоплює акумулятор. Нижче 20% смартфон завжди спочатку дозаряджається до 20%.</string>
+    <string name="charge_boost_title">Прискорення зарядки</string>
+    <string name="charge_boost_switch_summary">Зберігати високу швидкість заряджання при ввімкненому екрані. Пауза вище 42°C, відновлення нижче 40°C (потрібен оригінальний блок Xiaomi).</string>
+    <string name="charge_boost_force_auth_title">Примусова авторизація зарядного</string>
+    <string name="charge_boost_force_auth_summary">Експериментально. Позначає зарядне як перевірене, якщо оригінальний блок Xiaomi не переходить у швидкий режим.</string>
 </resources>
